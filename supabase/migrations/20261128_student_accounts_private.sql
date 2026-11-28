@@ -53,3 +53,49 @@ alter table private.student_account_invitations force row level security;
 alter table private.account_audit_log force row level security;
 
 revoke all on all tables in schema private from public, anon, authenticated;
+
+-- Server-only helpers. Callable by service_role only, never by anon or
+-- authenticated. They are the only way the server touches the private schema.
+create or replace function public.academy_resolve_student_login(p_username text)
+returns table (auth_user_id uuid, status text)
+language sql stable security definer set search_path = pg_catalog
+as $$
+  select c.auth_user_id, c.status from private.student_login_credentials c
+  where c.username_normalized = lower(p_username)
+$$;
+
+create or replace function public.academy_peek_student_invitation(p_token_hash text)
+returns table (auth_user_id uuid)
+language sql stable security definer set search_path = pg_catalog
+as $$
+  select c.auth_user_id
+  from private.student_account_invitations i
+  join private.student_login_credentials c on c.child_id = i.child_id and c.status = 'pending'
+  where i.token_hash = p_token_hash and i.used_at is null and i.expires_at > now()
+$$;
+
+create or replace function public.academy_complete_student_activation(p_token_hash text)
+returns boolean
+language plpgsql security definer set search_path = pg_catalog
+as $$
+declare v_child uuid;
+begin
+  update private.student_account_invitations
+     set used_at = now()
+   where token_hash = p_token_hash and used_at is null and expires_at > now()
+  returning child_id into v_child;
+  if v_child is null then return false; end if;
+  update private.student_login_credentials
+     set status = 'active', activated_at = now(), updated_at = now()
+   where child_id = v_child and status = 'pending';
+  insert into private.account_audit_log (action, child_id) values ('student_activated', v_child);
+  return true;
+end;
+$$;
+
+revoke all on function public.academy_resolve_student_login(text) from public, anon, authenticated;
+revoke all on function public.academy_peek_student_invitation(text) from public, anon, authenticated;
+revoke all on function public.academy_complete_student_activation(text) from public, anon, authenticated;
+grant execute on function public.academy_resolve_student_login(text) to service_role;
+grant execute on function public.academy_peek_student_invitation(text) to service_role;
+grant execute on function public.academy_complete_student_activation(text) to service_role;
