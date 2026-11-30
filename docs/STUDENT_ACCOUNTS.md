@@ -17,7 +17,7 @@ Status legend: IMPLEMENTED = in this branch and tested. PROPOSED = written, not 
 - PLANNED: password recovery flow, JWT revocation on suspend, guardian_students many-to-many; teacher_assignments tests; RLS tests through real JWTs.
 
 ## Open decisions
-- The existing README says children never sign in independently. This change adds an opt-in path and leaves the guardian portal unchanged. The owner confirmed on 2026-11-30 that 13+ students may use a login without a guardian; the README wording still needs updating to match, which is a separate edit the owner has not asked for yet.
+- The existing README says children never sign in independently. This change adds an opt-in path and leaves the guardian portal unchanged. The owner confirmed on 2026-11-30 that 13+ students may use a login without a guardian, and the README opening was updated on the same day to match.
 - The endpoint needs a server-only Supabase key in Vercel. Never expose it to the browser.
 - RLS/JWT tests need a separate Supabase test project (not yet provided).
 
