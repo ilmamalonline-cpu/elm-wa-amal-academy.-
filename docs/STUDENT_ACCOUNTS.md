@@ -2,7 +2,7 @@
 
 Status legend: IMPLEMENTED = in this branch and tested. PROPOSED = written, not applied. PLANNED = not started.
 
-## Rule (confirmed by the owner on 2026-11-28; the 13+ part re-confirmed on 2026-11-30)
+## Rule (stated by the owner on 2026-11-28 and re-confirmed on 2026-11-30 in the assistant conversation)
 - Child under 13: a linked guardian is mandatory. Only the guardian (or an admin) can provision, activate, reset or suspend the login.
 - 13 and over: own login allowed; a guardian link is optional. A student cannot provision their own account.
 - Only a birth year is stored, so a child is treated as under 13 until the year after they could have turned 13. This errs toward requiring a guardian.
@@ -17,7 +17,7 @@ Status legend: IMPLEMENTED = in this branch and tested. PROPOSED = written, not 
 - PLANNED: password recovery flow, JWT revocation on suspend, guardian_students many-to-many; teacher_assignments tests; RLS tests through real JWTs.
 
 ## Open decisions
-- The existing README says children never sign in independently. This change adds an opt-in path and leaves the guardian portal unchanged. The owner confirmed on 2026-11-30 that 13+ students may use a login without a guardian, and the README opening was updated on the same day to match.
+- The existing README says children never sign in independently. This change adds an opt-in path and leaves the guardian portal unchanged. The owner answered on 2026-11-30, in the assistant conversation, that 13+ students may use a login without a guardian; the README opening was updated on the same day to match.
 - The endpoint needs a server-only Supabase key in Vercel. Never expose it to the browser.
 - RLS/JWT tests need a separate Supabase test project (not yet provided).
 
