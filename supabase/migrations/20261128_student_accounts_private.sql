@@ -99,3 +99,84 @@ revoke all on function public.academy_complete_student_activation(text) from pub
 grant execute on function public.academy_resolve_student_login(text) to service_role;
 grant execute on function public.academy_peek_student_invitation(text) to service_role;
 grant execute on function public.academy_complete_student_activation(text) to service_role;
+
+-- Invitation creation. Called only by the server with the service role, after
+-- it has checked that the caller is the child's guardian or an academy admin.
+-- Creating the login and its first invitation is one statement, so a failure
+-- leaves neither behind.
+
+create or replace function public.academy_student_login_for_child(p_child_id uuid)
+returns table (auth_user_id uuid, username text, status text)
+language sql stable security definer set search_path = pg_catalog
+as $$
+  select c.auth_user_id, c.username, c.status
+  from private.student_login_credentials c
+  where c.child_id = p_child_id and c.status <> 'revoked'
+$$;
+
+create or replace function public.academy_create_student_login(
+  p_child_id uuid,
+  p_auth_user_id uuid,
+  p_username text,
+  p_token_hash text,
+  p_expires_at timestamptz,
+  p_created_by uuid
+) returns uuid
+language plpgsql security definer set search_path = pg_catalog
+as $$
+declare v_invitation uuid;
+begin
+  if p_expires_at <= now() then raise exception 'invitation_expiry_invalid'; end if;
+
+  insert into private.student_login_credentials (child_id, auth_user_id, username, username_normalized, status, created_by)
+  values (p_child_id, p_auth_user_id, p_username, lower(p_username), 'pending', p_created_by);
+
+  -- One live invitation per child: an older unused link stops working here.
+  delete from private.student_account_invitations where child_id = p_child_id and used_at is null;
+
+  insert into private.student_account_invitations (child_id, token_hash, expires_at, created_by)
+  values (p_child_id, p_token_hash, p_expires_at, p_created_by)
+  returning id into v_invitation;
+
+  insert into private.account_audit_log (actor_id, action, child_id, detail)
+  values (p_created_by, 'student_login_created', p_child_id, jsonb_build_object('username', lower(p_username)));
+
+  return v_invitation;
+end;
+$$;
+
+create or replace function public.academy_create_student_invitation(
+  p_child_id uuid,
+  p_token_hash text,
+  p_expires_at timestamptz,
+  p_created_by uuid
+) returns uuid
+language plpgsql security definer set search_path = pg_catalog
+as $$
+declare v_invitation uuid;
+declare v_status text;
+begin
+  select status into v_status from private.student_login_credentials
+   where child_id = p_child_id and status <> 'revoked';
+  if v_status is distinct from 'pending' then raise exception 'student_login_not_pending'; end if;
+  if p_expires_at <= now() then raise exception 'invitation_expiry_invalid'; end if;
+
+  delete from private.student_account_invitations where child_id = p_child_id and used_at is null;
+
+  insert into private.student_account_invitations (child_id, token_hash, expires_at, created_by)
+  values (p_child_id, p_token_hash, p_expires_at, p_created_by)
+  returning id into v_invitation;
+
+  insert into private.account_audit_log (actor_id, action, child_id, detail)
+  values (p_created_by, 'student_invitation_reissued', p_child_id, '{}'::jsonb);
+
+  return v_invitation;
+end;
+$$;
+
+revoke all on function public.academy_student_login_for_child(uuid) from public, anon, authenticated;
+revoke all on function public.academy_create_student_login(uuid, uuid, text, text, timestamptz, uuid) from public, anon, authenticated;
+revoke all on function public.academy_create_student_invitation(uuid, text, timestamptz, uuid) from public, anon, authenticated;
+grant execute on function public.academy_student_login_for_child(uuid) to service_role;
+grant execute on function public.academy_create_student_login(uuid, uuid, text, text, timestamptz, uuid) to service_role;
+grant execute on function public.academy_create_student_invitation(uuid, text, timestamptz, uuid) to service_role;
