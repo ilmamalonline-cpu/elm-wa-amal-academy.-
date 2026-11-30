@@ -5,6 +5,7 @@
 export const USERNAME_PATTERN = /^[a-z0-9][a-z0-9._-]{3,23}$/
 export const GUARDIAN_REQUIRED_UNDER_AGE = 13
 export const STUDENT_INTERNAL_EMAIL_DOMAIN = 'students.elmwaamal.invalid'
+export const MIN_STUDENT_PASSWORD_LENGTH = 10
 
 export type StudentAccountStatus = 'pending' | 'active' | 'suspended' | 'revoked'
 
@@ -44,6 +45,13 @@ export function canProvisionStudentAccount(input: ProvisioningInput, currentYear
 
 export function internalAuthEmail(authUserId: string): string {
   return `student-${authUserId}@${STUDENT_INTERNAL_EMAIL_DOMAIN}`
+}
+
+// Student auth users carry a reserved internal address. It is the only marker
+// available before the student tables exist, so portal routing uses it to send
+// a signed-in student to the student portal instead of the guardian one.
+export function isStudentAuthEmail(email: string | null | undefined): boolean {
+  return typeof email === 'string' && email.trim().toLowerCase().endsWith(`@${STUDENT_INTERNAL_EMAIL_DOMAIN}`)
 }
 
 // One message for every failed username sign-in so the response never reveals

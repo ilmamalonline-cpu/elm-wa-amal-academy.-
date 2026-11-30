@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import {
   createInvitationToken,
@@ -85,7 +85,11 @@ test('teacher invite bearer tokens travel in the fragment and are removed from b
 test('legacy booking and Zoom meeting creation routes are not shipped in the active app', () => {
   assert.equal(existsSync(resolve(root, 'lib/zoom/client.ts')), false)
   assert.equal(existsSync(resolve(root, 'app/api/bookings/create/route.ts')), false)
-  assert.equal(existsSync(resolve(root, 'app/dashboard/student')), false)
+  // The legacy student booking dashboard stays removed. A small student home
+  // was added on 2026-11-30 for the opt-in username login; it holds no
+  // booking, availability or Zoom code.
+  const studentHome = readFileSync(resolve(root, 'app/dashboard/student/page.tsx'), 'utf8')
+  assert.doesNotMatch(studentHome, /lib\/zoom|api\/bookings|createMeeting|availability/i)
 })
 
 test('verified existing owners bootstrap admin access independently of guardian profile creation', async () => {

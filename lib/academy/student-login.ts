@@ -1,4 +1,4 @@
-import { GENERIC_LOGIN_ERROR, internalAuthEmail, isLoginAllowedStatus, normalizeUsername, validateUsername, type StudentAccountStatus } from './student-auth.ts'
+import { GENERIC_LOGIN_ERROR, MIN_STUDENT_PASSWORD_LENGTH, internalAuthEmail, isLoginAllowedStatus, normalizeUsername, validateUsername, type StudentAccountStatus } from './student-auth.ts'
 import type { RateLimiter } from './rate-limit.ts'
 
 export type ResolvedStudent = { authUserId: string; status: StudentAccountStatus } | null
@@ -52,7 +52,7 @@ export type ActivationDeps = {
 
 export type ActivationResult = { ok: true } | { ok: false; status: 400 | 429 | 500; error: string; retryAfterSeconds?: number }
 
-export const MIN_STUDENT_PASSWORD_LENGTH = 10
+export { MIN_STUDENT_PASSWORD_LENGTH }
 
 // Order matters: validate token, set the password in Supabase Auth, then mark
 // the invitation used and the account active. If the last step fails the

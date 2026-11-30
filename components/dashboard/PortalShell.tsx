@@ -9,6 +9,7 @@ const roleNames: Record<PortalRole, Record<Locale, string>> = {
   guardian: { ar: 'حساب وليّ الأمر', en: 'Guardian portal' },
   teacher: { ar: 'حساب المعلم', en: 'Teacher portal' },
   admin: { ar: 'إدارة الأكاديمية', en: 'Academy administration' },
+  student: { ar: 'حساب الطالب', en: 'Student portal' },
 }
 
 export function PortalShell({ role, primaryRole = role, locale, children }: { role: PortalRole; primaryRole?: PortalRole; locale: Locale; children: React.ReactNode }) {
@@ -25,7 +26,7 @@ export function PortalShell({ role, primaryRole = role, locale, children }: { ro
             </span>
           </Link>
           <div className="flex items-center gap-3">
-            {role !== 'guardian' && <Link className="text-sm font-semibold text-sidr-700 underline" href="/dashboard/guardian">{locale === 'ar' ? 'مساحة أسرتي' : 'My family'}</Link>}
+            {(role === 'teacher' || role === 'admin') && <Link className="text-sm font-semibold text-sidr-700 underline" href="/dashboard/guardian">{locale === 'ar' ? 'مساحة أسرتي' : 'My family'}</Link>}
             {role === 'guardian' && primaryRole !== 'guardian' && <Link className="text-sm font-semibold text-sidr-700 underline" href={`/dashboard/${primaryRole}`}>{roleNames[primaryRole][locale]}</Link>}
             <span className="hidden rounded-full border border-gold-300 bg-gold-100 px-3 py-1 text-xs font-semibold text-gold-700 sm:inline">
               {locale === 'ar' ? 'المدفوعات تجريبية فقط' : 'Payments are simulated only'}
