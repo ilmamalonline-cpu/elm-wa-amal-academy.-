@@ -8,7 +8,9 @@ served locally at `http://localhost:3000`. Nothing was deployed. Production
 Test data was created for the run and deleted afterwards: one guardian, one
 child, one student login. Final state is identical to the starting state
 (admins 1, guardians 1, children 2, auth.users 1, the four private tables
-empty, `signup_mode = owner_only`).
+empty, `signup_mode = owner_only`). The owner approved setting `signup_mode` to
+`open` for the window needed to create the throwaway guardian, and it was
+restored to `owner_only` with the owner email unchanged.
 
 ## Results
 
@@ -49,28 +51,49 @@ replacement fails the user is deleted so no unusable account is left behind.
 A test now pins the invariant that creation stores the address the login route
 rebuilds. The full flow above passed after the fix.
 
-## Open defect: `owner_only` also blocks the app's own account creation
+## Defect 2, fixed: `owner_only` also blocked the app's own account creation
 
 `academy_enforce_registration_mode` runs `before insert on auth.users` and
 refuses any address that is not the owner's while
-`academy_platform_settings.signup_mode = 'owner_only'`. That includes accounts
-created by the service role. With the setting at its configured value, the
-student invite route fails with `ACADEMY_REGISTRATION_OWNER_ONLY`, and no
-teacher or guardian account can be provisioned by an administrator either.
+`academy_platform_settings.signup_mode = 'owner_only'`. That included accounts
+created by the service role, so the student invite route failed with
+`ACADEMY_REGISTRATION_OWNER_ONLY` and no teacher or guardian could be
+provisioned by an administrator.
 
-Evidence: an admin-API create of `gate.check@example.com` with the service key
-returned 500 `{"code":"P0001","message":"ACADEMY_REGISTRATION_OWNER_ONLY"}`
-while the setting was `owner_only`.
+Three candidate discriminators were measured on the live project before one
+worked. At `BEFORE INSERT` time GoTrue has not yet written `app_metadata` (the
+row shows only `provider` and `providers`), has not set `email_confirmed_at`,
+and has already generated a bcrypt password hash even when no password was
+supplied. So none of those can identify a server-created account.
 
-The test run therefore had to set `signup_mode = 'open'` for the test window
-(08:39 to 08:41 UTC) and restore it to `owner_only` afterwards. Both the change
-and the restoration were verified.
+The fix that works is a reservation: `private.student_signup_allowlist`, plus
+`academy_reserve_student_address(text)`, executable by `service_role` only. The
+invite route reserves the exact address it is about to create, then creates it;
+the trigger consumes the reservation, so each one works once.
 
-Proposed fix, written but NOT applied:
-`supabase/migrations/20261206_student_signup_exemption.sql` lets the trigger
-allow accounts the server creates for students, identified by the reserved
-internal address and the `academy_role = 'student'` app metadata, without
-opening public sign-up.
+`20261206_student_signup_exemption.sql` applied to the preview project on
+2026-12-06. Verified with `signup_mode = 'owner_only'` in force:
+
+| Probe | Result |
+| --- | --- |
+| normal non-owner address, admin API | refused, `ACADEMY_REGISTRATION_OWNER_ONLY` |
+| student-shaped address with no reservation | refused, `ACADEMY_REGISTRATION_OWNER_ONLY` |
+| reserve, then create the same address | reserve 200, create 200 |
+| public sign-up at a student-shaped address | refused, `ACADEMY_REGISTRATION_OWNER_ONLY` |
+
+Then the whole student flow was re-run with the gate at `owner_only`: guardian
+portal 200, invite 200, activation 200, username sign-in 200, student portal
+200, admin portal 307 to the student portal.
+
+The exemption migration was applied four times while the discriminator was
+being found (metadata, empty password, confirmed address, reservation), so
+migration history holds four rows for that file, ending with
+`20261206085715 20261206_student_signup_exemption_reservation`. The last one is
+what the database runs.
+
+Cleanup after the run, verified: admins 1, guardians 1, children 2,
+auth.users 1, the four private tables empty, the reservation table empty,
+`signup_mode = owner_only` with the owner email unchanged.
 
 ## Not covered by this run
 

@@ -89,8 +89,15 @@ export async function POST(request: Request) {
   // Create the Auth user first, then the private rows in one statement. If the
   // second step fails the Auth user is deleted, so no orphan login is left
   // behind. No password is set here; activation sets it.
+  // The registration gate refuses non-owner addresses, so the exact address
+  // this route is about to create is reserved first; the trigger consumes the
+  // reservation. Without it the create fails with ACADEMY_REGISTRATION_OWNER_ONLY.
+  const reservedAddress = internalAuthEmail(crypto.randomUUID())
+  const { error: reserveError } = await service.rpc('academy_reserve_student_address', { p_email: reservedAddress })
+  if (reserveError) return NextResponse.json({ error: 'failed' }, { status: 500 })
+
   const { data: created, error: createError } = await service.auth.admin.createUser({
-    email: internalAuthEmail(crypto.randomUUID()),
+    email: reservedAddress,
     email_confirm: true,
     app_metadata: { academy_role: 'student' },
   })

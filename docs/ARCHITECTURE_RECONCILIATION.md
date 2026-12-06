@@ -241,10 +241,12 @@ folded back into the repo.
   onto it without a decision.
 - The student features depend on a service-role key that exists nowhere yet, so
   every student endpoint fails closed in a real deployment.
-- `signup_mode = 'owner_only'` also blocks accounts the server creates, so
-  student invitation fails with `ACADEMY_REGISTRATION_OWNER_ONLY` at that
-  setting. A proposed migration (`20261206_student_signup_exemption.sql`) is
-  written and not applied. See `docs/PREVIEW_E2E_TEST_2026-12-06.md`.
+- `signup_mode = 'owner_only'` also blocked accounts the server creates, which
+  broke student invitation. Fixed on preview by
+  `20261206_student_signup_exemption.sql`: the invite route reserves the exact
+  address it will create in `private.student_signup_allowlist`, and the
+  registration trigger lets that one address through. Verified with the gate at
+  `owner_only`. See `docs/PREVIEW_E2E_TEST_2026-12-06.md`.
 - The private schema is applied on preview and empty. Its functions have not
   been exercised through the HTTP routes, because no deployment carries
   `SUPABASE_SERVICE_ROLE_KEY` yet.
