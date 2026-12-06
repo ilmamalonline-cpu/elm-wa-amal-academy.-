@@ -189,10 +189,14 @@ Functions: twelve `academy_*` functions, all with `search_path = pg_catalog`.
 `owner_email = abdelrahmanbakri113@gmail.com`, updated 2026-11-16.
 
 Migration history: eight entries, all repo migrations through 2026-11-21.
-`20261128_student_accounts_private.sql` is not applied, so there is no private
-schema and no `student_logins`, `student_password_resets` or
-`account_audit_log` table. The student username, activation, recovery and
-suspension features cannot run on this project until that migration is applied.
+`20261128_student_accounts_private.sql` was applied to this project on
+2026-12-06 as migration version `20261206083140`. It created the `private`
+schema with `student_login_credentials`, `student_account_invitations`,
+`student_password_resets` and `account_audit_log`, all with RLS enabled and
+forced, and ten `SECURITY DEFINER` functions with `search_path = pg_catalog`
+executable by `service_role` only. Verified from the live database, not from the
+file. The features still cannot run in a deployment until
+`SUPABASE_SERVICE_ROLE_KEY` exists there.
 
 Auth settings: `site_url` is still `http://localhost:3000`; the redirect
 allow-list holds two Vercel preview URLs pointing at `/auth/family/callback` and
@@ -237,5 +241,7 @@ folded back into the repo.
   onto it without a decision.
 - The student features depend on a service-role key that exists nowhere yet, so
   every student endpoint fails closed in a real deployment.
-- The private schema is unapplied; the SQL has never been executed.
+- The private schema is applied on preview and empty. Its functions have not
+  been exercised through the HTTP routes, because no deployment carries
+  `SUPABASE_SERVICE_ROLE_KEY` yet.
 - The in-memory rate limiter is per server instance, not a global limit.

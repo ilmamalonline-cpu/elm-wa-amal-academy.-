@@ -1,9 +1,10 @@
--- PROPOSED, NOT APPLIED ANYWHERE. Review first, then test on a separate
--- Supabase test project before any preview or production use.
--- Additive only: creates a private schema and three tables. Does not change
--- or drop any existing object. No policies are created: with RLS enabled and
--- no client grants, the Data API cannot read or write these tables. Only the
--- server (service role / database owner) can.
+-- APPLIED to the preview project dyyvpcntbbwbuzskiidb on 2026-12-06, recorded
+-- in supabase_migrations.schema_migrations as version 20261206083140.
+-- Not applied to production.
+-- Additive only: creates a private schema and four tables. Does not change or
+-- drop any existing object. No policies are created: with RLS enabled and
+-- forced and no client grants, the Data API cannot read or write these tables.
+-- Only the server (service role / database owner) can.
 
 create schema if not exists private;
 revoke all on schema private from public, anon, authenticated;
