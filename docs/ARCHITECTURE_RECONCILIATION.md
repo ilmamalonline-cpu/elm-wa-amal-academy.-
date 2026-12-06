@@ -18,7 +18,7 @@ UNKNOWN (not determinable from the repo), BLOCKED (needs access we do not have).
 | Second actor | CONFIRMED a package-lock commit (`b320908`) on the repair branch at 2026-12-06 05:19 UTC, not ours | commit history |
 | `vercel.json`, `supabase/config.toml`, Edge Functions, GitHub Actions | CONFIRMED absent | tree at both branch heads |
 | Storage buckets and policies | CONFIRMED absent from repo SQL | no `storage.` statements anywhere |
-| Target Supabase project | CONFIRMED by the owner 2026-12-06: preview `dyyvpcntbbwbuzskiidb`, running | production `vbulxdnfknoybdkuhayz` is paused and stays untouched |
+| Target Supabase project | CONTRADICTED 2026-12-06: the owner named preview `dyyvpcntbbwbuzskiidb` and production `vbulxdnfknoybdkuhayz`, but neither ref is in the account the management token belongs to (both return 403) | the account holds three other projects; only `qcdolzoozfsxkfcqdqir`, named `elm-wa-amal-academy-prod`, is running. See Live baseline |
 
 The specification names `elm-wa-amal-academy-site`. That repository holds a
 static `index.html` on `main` and a browser-only synthetic demo on
@@ -63,7 +63,11 @@ Gaps:
 - CONFIRMED the repo cannot rebuild a fresh database: `academy_guardians` and
   `academy_children` have policies and triggers in the migrations but no CREATE
   TABLE anywhere in the repo.
-- BLOCKED the live schema, its migration history and its actual policies.
+- LIVE, on `qcdolzoozfsxkfcqdqir` only: the seven `academy_*` tables exist,
+  RLS is on for all seven, 20 policies exist, five migrations ran on
+  2026-11-04, and every table is empty. `academy_guardians` and
+  `academy_children` exist only there, which confirms the repo cannot rebuild
+  a fresh database.
 
 ## Authentication
 
@@ -81,8 +85,11 @@ Gaps:
   guardian or admin issues a one-hour single-use reset link; suspension writes
   the private status and bans the Auth user, so refresh tokens stop working
   while an already issued access token lives until it expires.
-- UNKNOWN the project's JWT lifetime, email-confirmation setting and provider
-  configuration, which set that exposure window.
+- LIVE on `qcdolzoozfsxkfcqdqir`: JWT lifetime 3600 seconds, email confirmation
+  required (`mailer_autoconfirm` off), email signup enabled, `site_url` still
+  `http://localhost:3000`, `uri_allow_list` empty, no custom SMTP. The
+  suspension window is therefore up to one hour, and recovery links would point
+  at localhost until `site_url` is set.
 
 ## Row level security
 
@@ -94,9 +101,16 @@ Gaps:
 - CONFIRMED teacher policies read assignments (`academy_lessons_teacher_read_assigned`)
   and allow outcome updates only (`academy_lessons_teacher_update_outcomes`).
 - CONFIRMED guardian policies are scoped to `guardian_id = auth.uid()`.
-- UNKNOWN whether the live policies match the repo, whether any policy is
-  broader than intended, and whether `academy_children` / `academy_guardians`
-  carry the policies the code assumes. BLOCKED without a JWT-level test run.
+- LIVE on `qcdolzoozfsxkfcqdqir`: 20 policies, all for role `authenticated`.
+  Sixteen match the repo set (own-row select/insert/update/delete on
+  `academy_guardians`, `academy_children`, `academy_learning_plans`,
+  `academy_practice_entries`, plus read-self on `academy_teachers` and
+  `academy_teacher_assignments`). Four are live-only: teacher read of assigned
+  lessons and teacher outcome updates. `academy_children` and
+  `academy_guardians` do carry the policies the code assumes.
+- UNKNOWN whether those policies behave as written under real JWTs. Reading
+  `pg_policies` shows the definition, not the effect; a JWT-level test run is
+  still owed.
 
 ## Specification items with no implementation
 
@@ -108,10 +122,39 @@ Gaps:
 - Audit trail: only the private `account_audit_log` proposed for student
   accounts; nothing for admin actions elsewhere.
 
+## Live baseline (Phase 0, read-only, 2026-12-06)
+
+Measured through the Supabase management API with a read-only token. No writes
+were made to any project.
+
+| Project ref | Name | Region | Created | Status |
+| --- | --- | --- | --- | --- |
+| `qcdolzoozfsxkfcqdqir` | `elm-wa-amal-academy-prod` | eu-central-1 | 2026-11-04 | ACTIVE_HEALTHY |
+| `tqbsjlqwhghdxjvhedws` | `elm-wa-amal-academy-db` | eu-west-1 | 2026-07-03 | INACTIVE |
+| `fotjpqvwxcygakvnirtz` | `ilmamalonline-cpu's Project` | eu-west-2 | 2026-06-29 | INACTIVE |
+
+The project names are not evidence of their role: the only running project is
+the one named `-prod`, and it holds no data. Every table is empty, including
+`auth.users`:
+
+`academy_guardians` 0, `academy_children` 0, `academy_teachers` 0,
+`academy_teacher_assignments` 0, `academy_individual_lessons` 0,
+`academy_learning_plans` 0, `academy_practice_entries` 0, `auth.users` 0.
+
+Also measured: no `private` schema, no storage buckets, five migrations
+(`20261104061203` through `20261104061307`, all 2026-11-04), RLS on for all
+seven tables, 20 policies, and the auth settings recorded above.
+
+Two consequences: there is no separate running preview project to test
+against, and the refs the owner named belong to a different account or
+organization than this token. Which ref is the authorized test target is an
+open question for the owner; until it is answered, nothing is written.
+
 ## Priority order proposed for Phase 2
 
-1. Live baseline: apply the proposed private migration to a test project and
-   record the real schema, policies and function list.
+1. Live baseline: settle which project ref is the authorized test target, then
+   apply the proposed private migration there and record the real schema,
+   policies and function list. The read-only half is done and recorded above.
 2. Make the student path provable end to end: invitation, activation, login,
    recovery, suspension, with RLS checks under real JWTs.
 3. Close the guardian/child integrity gap: `guardian_students` many-to-many and
