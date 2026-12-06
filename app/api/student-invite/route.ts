@@ -1,44 +1,19 @@
 import { randomBytes } from 'node:crypto'
 import { NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { createRateLimiter } from '@/lib/academy/rate-limit'
 import { hashInvitationToken } from '@/lib/academy/domain'
 import { internalAuthEmail, normalizeUsername, validateUsername, type StudentAccountStatus } from '@/lib/academy/student-auth'
-import { decideStudentInvite, invitationExpiresAt, invitationLink, suggestStudentUsername, type InviteActor } from '@/lib/academy/student-invite'
+import { decideStudentInvite, invitationExpiresAt, invitationLink, suggestStudentUsername } from '@/lib/academy/student-invite'
+import { authorizeChild } from '@/lib/academy/child-access'
 
 const limiter = createRateLimiter(12, 10 * 60 * 1000)
-
-type ChildRow = { id: string; guardian_id: string; display_name: string; birth_year: number }
-
-// Resolves the child and the caller's relationship to it using the signed-in
-// user's own client, so RLS decides what a guardian can see. Only the private
-// schema calls use the service role.
-async function authorize(childId: string) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { ok: false as const, status: 401, code: 'forbidden' }
-
-  const { data: child } = await supabase
-    .from('academy_children')
-    .select('id,guardian_id,display_name,birth_year')
-    .eq('id', childId)
-    .maybeSingle<ChildRow>()
-  if (!child) return { ok: false as const, status: 403, code: 'forbidden' }
-
-  const { data: admin } = await supabase.from('academy_admins').select('id').eq('id', user.id).maybeSingle()
-  const isGuardian = child.guardian_id === user.id
-  if (!isGuardian && !admin) return { ok: false as const, status: 403, code: 'forbidden' }
-
-  const actor: InviteActor = isGuardian ? 'guardian' : 'admin'
-  return { ok: true as const, user, child, actor }
-}
 
 export async function GET(request: Request) {
   const childId = new URL(request.url).searchParams.get('childId')?.trim() ?? ''
   if (!childId) return NextResponse.json({ error: 'forbidden' }, { status: 400 })
 
-  const access = await authorize(childId)
+  const access = await authorizeChild(childId)
   if (!access.ok) return NextResponse.json({ error: access.code }, { status: access.status })
 
   const suggestedUsername = suggestStudentUsername(access.child.display_name, String(Math.floor(1000 + Math.random() * 9000)))
@@ -61,7 +36,7 @@ export async function POST(request: Request) {
   const childId = typeof body.childId === 'string' ? body.childId.trim() : ''
   if (!childId) return NextResponse.json({ error: 'forbidden' }, { status: 400 })
 
-  const access = await authorize(childId)
+  const access = await authorizeChild(childId)
   if (!access.ok) return NextResponse.json({ error: access.code }, { status: access.status })
 
   const verdict = limiter.check(`invite:${access.user.id}`)

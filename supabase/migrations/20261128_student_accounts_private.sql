@@ -180,3 +180,115 @@ revoke all on function public.academy_create_student_invitation(uuid, text, time
 grant execute on function public.academy_student_login_for_child(uuid) to service_role;
 grant execute on function public.academy_create_student_login(uuid, uuid, text, text, timestamptz, uuid) to service_role;
 grant execute on function public.academy_create_student_invitation(uuid, text, timestamptz, uuid) to service_role;
+
+-- Password recovery and status changes. A reset link is created by the child's
+-- guardian or an academy admin; the student sets the new password through
+-- Supabase Auth. Status changes are recorded here and the Auth user is banned
+-- or unbanned by the server so refresh tokens stop working.
+
+create table if not exists private.student_password_resets (
+  id uuid primary key default gen_random_uuid(),
+  child_id uuid not null references public.academy_children(id) on delete cascade,
+  token_hash text not null unique,
+  expires_at timestamptz not null,
+  used_at timestamptz,
+  created_by uuid not null,
+  created_at timestamptz not null default now(),
+  constraint reset_expiry_after_creation check (expires_at > created_at)
+);
+
+alter table private.student_password_resets enable row level security;
+alter table private.student_password_resets force row level security;
+revoke all on private.student_password_resets from public, anon, authenticated;
+
+create or replace function public.academy_create_student_reset(
+  p_child_id uuid,
+  p_token_hash text,
+  p_expires_at timestamptz,
+  p_created_by uuid
+) returns uuid
+language plpgsql security definer set search_path = pg_catalog
+as $$
+declare v_reset uuid;
+declare v_status text;
+begin
+  select status into v_status from private.student_login_credentials
+   where child_id = p_child_id and status <> 'revoked';
+  if v_status is distinct from 'active' then raise exception 'student_login_not_active'; end if;
+  if p_expires_at <= now() then raise exception 'reset_expiry_invalid'; end if;
+
+  delete from private.student_password_resets where child_id = p_child_id and used_at is null;
+
+  insert into private.student_password_resets (child_id, token_hash, expires_at, created_by)
+  values (p_child_id, p_token_hash, p_expires_at, p_created_by)
+  returning id into v_reset;
+
+  insert into private.account_audit_log (actor_id, action, child_id)
+  values (p_created_by, 'student_password_reset_created', p_child_id);
+
+  return v_reset;
+end;
+$$;
+
+create or replace function public.academy_peek_student_reset(p_token_hash text)
+returns table (auth_user_id uuid)
+language sql stable security definer set search_path = pg_catalog
+as $$
+  select c.auth_user_id
+  from private.student_password_resets r
+  join private.student_login_credentials c on c.child_id = r.child_id and c.status = 'active'
+  where r.token_hash = p_token_hash and r.used_at is null and r.expires_at > now()
+$$;
+
+create or replace function public.academy_complete_student_reset(p_token_hash text)
+returns boolean
+language plpgsql security definer set search_path = pg_catalog
+as $$
+declare v_child uuid;
+begin
+  update private.student_password_resets
+     set used_at = now()
+   where token_hash = p_token_hash and used_at is null and expires_at > now()
+  returning child_id into v_child;
+  if v_child is null then return false; end if;
+  insert into private.account_audit_log (action, child_id) values ('student_password_reset_completed', v_child);
+  return true;
+end;
+$$;
+
+create or replace function public.academy_set_student_status(
+  p_child_id uuid,
+  p_status text,
+  p_actor uuid
+) returns boolean
+language plpgsql security definer set search_path = pg_catalog
+as $$
+declare v_current text;
+begin
+  if p_status not in ('suspended', 'active') then raise exception 'unsupported_status'; end if;
+
+  select status into v_current from private.student_login_credentials
+   where child_id = p_child_id and status <> 'revoked';
+  if v_current is null then return false; end if;
+  if p_status = 'suspended' and v_current not in ('pending', 'active') then return false; end if;
+  if p_status = 'active' and v_current <> 'suspended' then return false; end if;
+
+  update private.student_login_credentials
+     set status = p_status, updated_at = now()
+   where child_id = p_child_id and status = v_current;
+
+  insert into private.account_audit_log (actor_id, action, child_id, detail)
+  values (p_actor, 'student_status_changed', p_child_id, jsonb_build_object('from', v_current, 'to', p_status));
+
+  return true;
+end;
+$$;
+
+revoke all on function public.academy_create_student_reset(uuid, text, timestamptz, uuid) from public, anon, authenticated;
+revoke all on function public.academy_peek_student_reset(text) from public, anon, authenticated;
+revoke all on function public.academy_complete_student_reset(text) from public, anon, authenticated;
+revoke all on function public.academy_set_student_status(uuid, text, uuid) from public, anon, authenticated;
+grant execute on function public.academy_create_student_reset(uuid, text, timestamptz, uuid) to service_role;
+grant execute on function public.academy_peek_student_reset(text) to service_role;
+grant execute on function public.academy_complete_student_reset(text) to service_role;
+grant execute on function public.academy_set_student_status(uuid, text, uuid) to service_role;

@@ -3,10 +3,16 @@
 import { useEffect, useState } from 'react'
 import { normalizeUsername, requiresGuardian, type StudentAccountStatus } from '@/lib/academy/student-auth'
 import { inviteErrorMessage, INVITATION_TTL_DAYS } from '@/lib/academy/student-invite'
+import { recoveryErrorMessage, RECOVERY_TTL_MINUTES } from '@/lib/academy/student-recovery'
+import { statusErrorMessage, type StatusAction } from '@/lib/academy/student-status'
 import type { Locale } from '@/lib/academy/domain'
 
 type Status = 'loading' | 'none' | StudentAccountStatus
 type InitialState = { status: Exclude<Status, 'loading'>; username: string | null; suggestedUsername: string }
+
+const INVITE_ERRORS = new Set(['invalid_username', 'guardian_required', 'already_active', 'suspended', 'revoked', 'forbidden', 'not_configured'])
+const RECOVERY_ERRORS = new Set(['guardian_required', 'not_active', 'no_login', 'forbidden', 'not_configured'])
+const STATUS_ERRORS = new Set(['guardian_required', 'no_login', 'already_suspended', 'not_suspended', 'revoked', 'forbidden', 'not_configured'])
 
 export function StudentLoginCard({ locale, childId, childName, birthYear, initialState }: {
   locale: Locale
@@ -20,6 +26,7 @@ export function StudentLoginCard({ locale, childId, childName, birthYear, initia
   const [username, setUsername] = useState(initialState?.username ?? '')
   const [suggestion, setSuggestion] = useState(initialState?.suggestedUsername ?? '')
   const [link, setLink] = useState('')
+  const [linkKind, setLinkKind] = useState<'invite' | 'recovery'>('invite')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -44,9 +51,13 @@ export function StudentLoginCard({ locale, childId, childName, birthYear, initia
     return () => { active = false; window.clearTimeout(timer) }
   }, [childId, initialState])
 
+  function reset() {
+    setError(''); setNotice(''); setCopied(false); setLink('')
+  }
+
   async function createInvitation() {
     if (busy) return
-    setBusy(true); setError(''); setNotice(''); setCopied(false)
+    setBusy(true); reset()
     try {
       const response = await fetch('/api/student-invite', {
         method: 'POST',
@@ -55,19 +66,68 @@ export function StudentLoginCard({ locale, childId, childName, birthYear, initia
       })
       const data: { error?: string; link?: string; username?: string } = await response.json().catch(() => ({}))
       if (!response.ok) {
-        const code = data.error === 'invalid_username' || data.error === 'guardian_required' || data.error === 'already_active'
-          || data.error === 'suspended' || data.error === 'revoked' || data.error === 'forbidden' || data.error === 'not_configured'
-          ? data.error : 'failed'
-        setError(inviteErrorMessage(code, locale))
+        setError(inviteErrorMessage(INVITE_ERRORS.has(data.error ?? '') ? (data.error as 'failed') : 'failed', locale))
         setBusy(false)
         return
       }
       setLink(String(data.link ?? ''))
+      setLinkKind('invite')
       setUsername(String(data.username ?? username))
       setStatus('pending')
       setNotice(ar ? 'أُنشئ رابط الدعوة. أرسله للطالب مع اسم المستخدم.' : 'The invitation link is ready. Send it to the student with the username.')
     } catch {
       setError(inviteErrorMessage('failed', locale))
+    }
+    setBusy(false)
+  }
+
+  async function createRecovery() {
+    if (busy) return
+    setBusy(true); reset()
+    try {
+      const response = await fetch('/api/student-recovery', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ childId }),
+      })
+      const data: { error?: string; link?: string } = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        setError(recoveryErrorMessage(RECOVERY_ERRORS.has(data.error ?? '') ? (data.error as 'failed') : 'failed', locale))
+        setBusy(false)
+        return
+      }
+      setLink(String(data.link ?? ''))
+      setLinkKind('recovery')
+      setNotice(ar ? 'أُنشئ رابط الاستعادة. أرسله للطالب؛ يعمل مرة واحدة ولمدة ساعة.' : 'The recovery link is ready. Send it to the student; it works once and expires in an hour.')
+    } catch {
+      setError(recoveryErrorMessage('failed', locale))
+    }
+    setBusy(false)
+  }
+
+  async function changeStatus(action: StatusAction) {
+    if (busy) return
+    setBusy(true); reset()
+    try {
+      const response = await fetch('/api/student-status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ childId, action }),
+      })
+      const data: { error?: string; status?: StudentAccountStatus; sessionsRevoked?: boolean } = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        setError(statusErrorMessage(STATUS_ERRORS.has(data.error ?? '') ? (data.error as 'failed') : 'failed', locale))
+        setBusy(false)
+        return
+      }
+      setStatus((data.status ?? status) as Status)
+      setNotice(action === 'suspend'
+        ? (data.sessionsRevoked
+          ? (ar ? 'تم إيقاف الحساب وإلغاء جلساته.' : 'The login is suspended and its sessions were revoked.')
+          : (ar ? 'تم إيقاف الحساب. الجلسة المفتوحة تُقطع عند انتهاء صلاحيتها.' : 'The login is suspended. An open session ends when its token expires.'))
+        : (ar ? 'تمت إعادة تفعيل الحساب.' : 'The login is active again.'))
+    } catch {
+      setError(statusErrorMessage('failed', locale))
     }
     setBusy(false)
   }
@@ -88,7 +148,7 @@ export function StudentLoginCard({ locale, childId, childName, birthYear, initia
     <h2 className="font-display text-xl font-bold text-sidr-900">{ar ? 'حساب الطالب' : 'Student login'}</h2>
     <p className="mt-2 text-sm leading-6 text-ink-soft">
       {underThirteen
-        ? (ar ? `${childName} تحت ١٣، لذا يبقى التفعيل واستعادة كلمة المرور بيدك أنت.` : `${childName} is under 13, so activation and password recovery stay with you.`)
+        ? (ar ? `${childName} تحت ١٣، لذا يبقى التفعيل والاستعادة والإيقاف بيدك أنت.` : `${childName} is under 13, so activation, recovery and suspension stay with you.`)
         : (ar ? `${childName} في الثالثة عشرة أو أكبر، لذا الحساب اختياري ويمكنه استخدامه بنفسه.` : `${childName} is 13 or older, so the login is optional and they can use it themselves.`)}
     </p>
 
@@ -118,26 +178,45 @@ export function StudentLoginCard({ locale, childId, childName, birthYear, initia
       </button>
     </>}
 
+    {status === 'active' && <div className="mt-4 rounded-xl bg-parchment p-4 text-sm leading-6 text-ink-soft">
+      <p className="font-semibold text-sidr-900">{ar ? 'الحساب مفعّل' : 'Login active'}</p>
+      <p className="mt-1"><bdi dir="ltr">{username}</bdi></p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary px-3 py-2 text-sm" disabled={busy} onClick={() => void createRecovery()}>
+          {ar ? 'إنشاء رابط استعادة' : 'Create a recovery link'}
+        </button>
+        <button type="button" className="btn-secondary px-3 py-2 text-sm" disabled={busy} onClick={() => void changeStatus('suspend')}>
+          {ar ? 'إيقاف الحساب' : 'Suspend the login'}
+        </button>
+      </div>
+    </div>}
+
+    {status === 'suspended' && <div className="mt-4 rounded-xl bg-danger/10 p-4 text-sm leading-6 text-danger">
+      <p className="font-semibold">{ar ? 'الحساب موقوف' : 'Login suspended'}</p>
+      <p className="mt-1"><bdi dir="ltr">{username}</bdi></p>
+      <button type="button" className="btn-secondary mt-3 px-3 py-2 text-sm" disabled={busy} onClick={() => void changeStatus('reactivate')}>
+        {ar ? 'إعادة التفعيل' : 'Reactivate'}
+      </button>
+    </div>}
+
+    {status === 'revoked' && <p role="alert" className="mt-4 rounded-xl bg-danger/10 p-4 text-sm leading-6 text-danger">
+      {inviteErrorMessage('revoked', locale)}
+    </p>}
+
     {link && <div className="mt-4 rounded-xl border border-gold-300 bg-gold-100/60 p-4">
-      <p className="text-sm font-semibold text-gold-700">{ar ? 'رابط الدعوة' : 'Invitation link'}</p>
+      <p className="text-sm font-semibold text-gold-700">{linkKind === 'invite' ? (ar ? 'رابط الدعوة' : 'Invitation link') : (ar ? 'رابط الاستعادة' : 'Recovery link')}</p>
       <input className="input-field mt-2 text-xs" dir="ltr" readOnly value={link} onFocus={(event) => event.target.select()} />
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <button type="button" className="btn-secondary px-3 py-2 text-sm" onClick={() => void copyLink()}>
           {copied ? (ar ? 'نُسخ' : 'Copied') : (ar ? 'نسخ الرابط' : 'Copy link')}
         </button>
-        <span className="text-xs leading-5 text-ink-soft">{ar ? `يعمل مرة واحدة وينتهي بعد ${INVITATION_TTL_DAYS} أيام.` : `Works once and expires in ${INVITATION_TTL_DAYS} days.`}</span>
+        <span className="text-xs leading-5 text-ink-soft">
+          {linkKind === 'invite'
+            ? (ar ? `يعمل مرة واحدة وينتهي بعد ${INVITATION_TTL_DAYS} أيام.` : `Works once and expires in ${INVITATION_TTL_DAYS} days.`)
+            : (ar ? `يعمل مرة واحدة وينتهي بعد ${RECOVERY_TTL_MINUTES} دقيقة.` : `Works once and expires in ${RECOVERY_TTL_MINUTES} minutes.`)}
+        </span>
       </div>
     </div>}
-
-    {status === 'active' && <div className="mt-4 rounded-xl bg-parchment p-4 text-sm leading-6 text-ink-soft">
-      <p className="font-semibold text-sidr-900">{ar ? 'الحساب مفعّل' : 'Login active'}</p>
-      <p className="mt-1"><bdi dir="ltr">{username}</bdi></p>
-      <p className="mt-2">{ar ? 'استعادة كلمة المرور غير متاحة بعد؛ تواصل مع إدارة الأكاديمية عند الحاجة.' : 'Password recovery is not built yet; contact the academy administration when it is needed.'}</p>
-    </div>}
-
-    {(status === 'suspended' || status === 'revoked') && <p role="alert" className="mt-4 rounded-xl bg-danger/10 p-4 text-sm leading-6 text-danger">
-      {inviteErrorMessage(status, locale)}
-    </p>}
 
     {error && <p role="alert" className="mt-4 rounded-lg bg-danger/10 px-3 py-2 text-sm leading-6 text-danger">{error}</p>}
     {notice && <p role="status" className="mt-4 rounded-lg bg-sidr-50 px-3 py-2 text-sm leading-6 text-sidr-700">{notice}</p>}
