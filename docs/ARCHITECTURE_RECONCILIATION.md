@@ -141,11 +141,44 @@ the one named `-prod`, and it holds no data. Every table is empty, including
 `academy_teacher_assignments` 0, `academy_individual_lessons` 0,
 `academy_learning_plans` 0, `academy_practice_entries` 0, `auth.users` 0.
 
-Also measured: no `private` schema, no storage buckets, five migrations
-(`20261104061203` through `20261104061307`, all 2026-11-04), RLS on for all
-seven tables, 20 policies, and the auth settings recorded above.
+### What the live database actually contains
 
-Two consequences: there is no separate running preview project to test
+- Tables: the seven `academy_*` tables only. `academy_admins`,
+  `academy_platform_settings` and `academy_teacher_invites` do not exist in any
+  schema, so admin resolution, the owner bootstrap, the signup gate and teacher
+  invitations have nothing to read or write live.
+- Columns match the code for `academy_children` (`id`, `guardian_id`,
+  `display_name`, `birth_year`, `created_at`), `academy_guardians` (`id`,
+  `display_name`, `locale`, `consent_version`, `consented_at`) and
+  `academy_teachers` (`id`, `display_name`, `time_zone`, `status`,
+  `created_at`).
+- RLS is enabled on all seven tables; 20 policies exist, all for role
+  `authenticated`; none mentions an admin or a settings table.
+- Triggers are attached as the repo writes them: `academy_children_birth_year_guard`,
+  `academy_guardians_id_guard`, `academy_lessons_assignment`,
+  `academy_lessons_time_zone`, `academy_learning_plans_updated_at`,
+  `academy_practice_entries_date_guard`, `academy_teachers_time_zone`.
+- Functions: only `academy_guardian_session_summaries` is `SECURITY DEFINER`.
+  None of the invitation, invite-acceptance or student RPCs exist.
+- There is no trigger on `auth.users` and no registration-gate function, so the
+  `owner_only` signup rule is not enforced by the database today, and signup is
+  enabled in the auth settings.
+- No `private` schema, no `student_logins` / `student_password_resets` /
+  `account_audit_log` table, no storage buckets, no custom SMTP.
+- Migration history holds five entries, all `2026-11-04`
+  (`20261104061203` to `20261104061307`). Nothing from `20261116`, `20261120`,
+  `20261121` or `20261128` is recorded, yet tables and triggers written in
+  `20261116` do exist. So that file was applied outside the tracked migration
+  path and only in part: three of its tables are missing. The cause is unknown
+  and cannot be settled from the outside.
+
+The consequence for this branch: `20261128_student_accounts_private.sql` has
+never run anywhere, and the username, activation, recovery, suspension and
+audit tables it creates exist in no project. The same is true of the three
+`2026112x` hardening migrations. Until they are applied to a real test project,
+every student endpoint fails closed by design.
+
+Two further consequences: there is no separate running preview project to test
 against, and the refs the owner named belong to a different account or
 organization than this token. Which ref is the authorized test target is an
 open question for the owner; until it is answered, nothing is written.

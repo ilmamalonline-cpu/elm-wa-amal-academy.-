@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { createInvitationToken, formatLessonTime, hashInvitationToken, subjectLabel, zonedLocalDateTimeToIso, type Locale } from '@/lib/academy/domain'
 import { StudentLoginCard } from '@/components/dashboard/StudentLoginCard'
+import { browserSiteOrigin } from '@/lib/academy/site-url'
 
 type ChildRow = { id: string; guardian_id: string; display_name: string; birth_year: number; created_at: string }
 type TeacherRow = { id: string; display_name: string; time_zone: string; status: 'active' | 'suspended'; created_at: string }
@@ -75,7 +76,7 @@ export function AdminWorkspace({ locale }: { locale: Locale }) {
       const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
       const { error: insertError } = await supabase.from('academy_teacher_invites').insert({ invited_email: invitedEmail, display_name: displayName, token_hash: tokenHash, created_by: userId, expires_at: expiresAt })
       if (insertError) throw insertError
-      const link = new URL('/teacher-invite', window.location.origin)
+      const link = new URL('/teacher-invite', browserSiteOrigin())
       link.hash = new URLSearchParams({ token }).toString()
       setInviteLink(link.toString())
       setNotice(ar ? 'أُنشئت دعوة صالحة لأسبوع. انسخ الرابط ومرّره للمعلم بنفسك.' : 'A 7-day invitation was created. Copy and forward the link yourself.')

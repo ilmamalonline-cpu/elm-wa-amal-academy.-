@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import type { Locale } from '@/lib/academy/domain'
+import { browserSiteOrigin } from '@/lib/academy/site-url'
 
 export function TeacherInviteForm({ locale, emailConfirmed = false }: { locale: Locale; emailConfirmed?: boolean }) {
   const ar = locale === 'ar'
@@ -48,7 +49,7 @@ export function TeacherInviteForm({ locale, emailConfirmed = false }: { locale: 
   async function register(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setBusy(true); setError(''); setNotice('')
-    const callback = new URL('/auth/callback', window.location.origin)
+    const callback = new URL('/auth/callback', browserSiteOrigin())
     callback.searchParams.set('next', '/teacher-invite?confirmed=1')
     const { data, error: signUpError } = await supabase.auth.signUp({
       email: email.trim().toLowerCase(),

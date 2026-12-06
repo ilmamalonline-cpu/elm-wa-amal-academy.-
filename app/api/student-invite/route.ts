@@ -6,6 +6,7 @@ import { hashInvitationToken } from '@/lib/academy/domain'
 import { internalAuthEmail, normalizeUsername, validateUsername, type StudentAccountStatus } from '@/lib/academy/student-auth'
 import { decideStudentInvite, invitationExpiresAt, invitationLink, suggestStudentUsername } from '@/lib/academy/student-invite'
 import { authorizeChild } from '@/lib/academy/child-access'
+import { requestSiteOrigin } from '@/lib/academy/site-url'
 
 const limiter = createRateLimiter(12, 10 * 60 * 1000)
 
@@ -72,7 +73,7 @@ export async function POST(request: Request) {
   const token = randomBytes(32).toString('base64url')
   const tokenHash = await hashInvitationToken(token)
   const expiresAt = invitationExpiresAt().toISOString()
-  const origin = new URL(request.url).origin
+  const origin = requestSiteOrigin(request)
 
   if (decision.mode === 'reinvite') {
     const { error } = await service.rpc('academy_create_student_invitation', {

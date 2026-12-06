@@ -6,6 +6,7 @@ import { hashInvitationToken } from '@/lib/academy/domain'
 import type { StudentAccountStatus } from '@/lib/academy/student-auth'
 import { authorizeChild } from '@/lib/academy/child-access'
 import { decideStudentRecovery, recoveryExpiresAt, recoveryLink } from '@/lib/academy/student-recovery'
+import { requestSiteOrigin } from '@/lib/academy/site-url'
 
 const limiter = createRateLimiter(6, 10 * 60 * 1000)
 
@@ -52,5 +53,5 @@ export async function POST(request: Request) {
   })
   if (error) return NextResponse.json({ error: 'failed' }, { status: 500 })
 
-  return NextResponse.json({ ok: true, link: recoveryLink(new URL(request.url).origin, token) })
+  return NextResponse.json({ ok: true, link: recoveryLink(requestSiteOrigin(request), token) })
 }
