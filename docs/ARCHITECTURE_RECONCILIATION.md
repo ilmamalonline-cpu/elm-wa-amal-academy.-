@@ -18,7 +18,7 @@ UNKNOWN (not determinable from the repo), BLOCKED (needs access we do not have).
 | Second actor | CONFIRMED a package-lock commit (`b320908`) on the repair branch at 2026-12-06 05:19 UTC, not ours | commit history |
 | `vercel.json`, `supabase/config.toml`, Edge Functions, GitHub Actions | CONFIRMED absent | tree at both branch heads |
 | Storage buckets and policies | CONFIRMED absent from repo SQL | no `storage.` statements anywhere |
-| Target Supabase project | CONTRADICTED 2026-12-06: the owner named preview `dyyvpcntbbwbuzskiidb` and production `vbulxdnfknoybdkuhayz`, but neither ref is in the account the management token belongs to (both return 403) | the account holds three other projects; only `qcdolzoozfsxkfcqdqir`, named `elm-wa-amal-academy-prod`, is running. See Live baseline |
+| Target Supabase project | CONFIRMED 2026-12-06: preview `dyyvpcntbbwbuzskiidb` (`elm-wa-amal-academy-preview`) is running on the GitHub-signed-in account `@ilmamalonline-cpu` | production `vbulxdnfknoybdkuhayz` is paused in the same organization and stays untouched. A second Supabase account holds an empty `elm-wa-amal-academy-prod` project that the deployment does not use. See Live baseline |
 
 The specification names `elm-wa-amal-academy-site`. That repository holds a
 static `index.html` on `main` and a browser-only synthetic demo on
@@ -63,11 +63,10 @@ Gaps:
 - CONFIRMED the repo cannot rebuild a fresh database: `academy_guardians` and
   `academy_children` have policies and triggers in the migrations but no CREATE
   TABLE anywhere in the repo.
-- LIVE, on `qcdolzoozfsxkfcqdqir` only: the seven `academy_*` tables exist,
-  RLS is on for all seven, 20 policies exist, five migrations ran on
-  2026-11-04, and every table is empty. `academy_guardians` and
-  `academy_children` exist only there, which confirms the repo cannot rebuild
-  a fresh database.
+- LIVE on the preview project: all ten `academy_*` tables exist, including
+  `academy_admins`, `academy_platform_settings` and `academy_teacher_invites`.
+  `academy_guardians` and `academy_children` have no CREATE TABLE in the repo,
+  so they can only be rebuilt from the live schema, not from the migrations.
 
 ## Authentication
 
@@ -85,11 +84,11 @@ Gaps:
   guardian or admin issues a one-hour single-use reset link; suspension writes
   the private status and bans the Auth user, so refresh tokens stop working
   while an already issued access token lives until it expires.
-- LIVE on `qcdolzoozfsxkfcqdqir`: JWT lifetime 3600 seconds, email confirmation
+- LIVE on the preview project: JWT lifetime 3600 seconds, email confirmation
   required (`mailer_autoconfirm` off), email signup enabled, `site_url` still
-  `http://localhost:3000`, `uri_allow_list` empty, no custom SMTP. The
-  suspension window is therefore up to one hour, and recovery links would point
-  at localhost until `site_url` is set.
+  `http://localhost:3000`, an allow-list naming two routes the repo does not
+  serve, no custom SMTP. The suspension window is therefore up to one hour, and
+  Supabase-generated links would point at localhost until `site_url` is set.
 
 ## Row level security
 
@@ -101,13 +100,12 @@ Gaps:
 - CONFIRMED teacher policies read assignments (`academy_lessons_teacher_read_assigned`)
   and allow outcome updates only (`academy_lessons_teacher_update_outcomes`).
 - CONFIRMED guardian policies are scoped to `guardian_id = auth.uid()`.
-- LIVE on `qcdolzoozfsxkfcqdqir`: 20 policies, all for role `authenticated`.
-  Sixteen match the repo set (own-row select/insert/update/delete on
-  `academy_guardians`, `academy_children`, `academy_learning_plans`,
-  `academy_practice_entries`, plus read-self on `academy_teachers` and
-  `academy_teacher_assignments`). Four are live-only: teacher read of assigned
-  lessons and teacher outcome updates. `academy_children` and
-  `academy_guardians` do carry the policies the code assumes.
+- LIVE on the preview project: 30 policies, all for role `authenticated`, and
+  RLS on for all ten tables. `academy_children` and `academy_guardians` carry
+  the own-row policies the code assumes, and neither has a delete policy.
+- LIVE the owner-only signup rule is enforced by
+  `academy_enforce_registration_mode` on `auth.users`, with
+  `academy_platform_settings.signup_mode = owner_only`.
 - UNKNOWN whether those policies behave as written under real JWTs. Reading
   `pg_policies` shows the definition, not the effect; a JWT-level test run is
   still owed.
@@ -124,70 +122,105 @@ Gaps:
 
 ## Live baseline (Phase 0, read-only, 2026-12-06)
 
-Measured through the Supabase management API with a read-only token. No writes
-were made to any project.
+Measured through the Supabase management API. No writes were made to any
+project. Two Supabase accounts are involved and they hold different projects,
+which is why the first token could not see the project the deployment uses.
+
+Account A, the owner's own account, organization `kvmipjiimjheinazmgua`: three
+projects, none of them the target. `qcdolzoozfsxkfcqdqir`
+(`elm-wa-amal-academy-prod`) is the only one running, and it is empty: seven
+`academy_*` tables, no admin, settings or invite tables, no registration gate,
+no data. It is not used by the deployment.
+
+Account B, the GitHub-signed-in account `@ilmamalonline-cpu`, organization
+`Ilm_amal_academy website` (`ktelrjrbbnsfqyqywnyy`): two projects.
 
 | Project ref | Name | Region | Created | Status |
 | --- | --- | --- | --- | --- |
-| `qcdolzoozfsxkfcqdqir` | `elm-wa-amal-academy-prod` | eu-central-1 | 2026-11-04 | ACTIVE_HEALTHY |
-| `tqbsjlqwhghdxjvhedws` | `elm-wa-amal-academy-db` | eu-west-1 | 2026-07-03 | INACTIVE |
-| `fotjpqvwxcygakvnirtz` | `ilmamalonline-cpu's Project` | eu-west-2 | 2026-06-29 | INACTIVE |
+| `dyyvpcntbbwbuzskiidb` | `elm-wa-amal-academy-preview` | eu-central-1 | 2026-10-21 | ACTIVE_HEALTHY |
+| `vbulxdnfknoybdkuhayz` | `ilmamalonline-cpu's Project` | - | - | INACTIVE |
 
-The project names are not evidence of their role: the only running project is
-the one named `-prod`, and it holds no data. Every table is empty, including
-`auth.users`:
+The preview project is the target. Production is the paused project in the same
+organization and is never touched.
 
-`academy_guardians` 0, `academy_children` 0, `academy_teachers` 0,
-`academy_teacher_assignments` 0, `academy_individual_lessons` 0,
-`academy_learning_plans` 0, `academy_practice_entries` 0, `auth.users` 0.
+### Preview project contents
 
-### What the live database actually contains
+Postgres 17.11, 12 MB, ten tables in `public`, RLS enabled on all ten:
+`academy_admins`, `academy_children`, `academy_guardians`,
+`academy_individual_lessons`, `academy_learning_plans`,
+`academy_platform_settings`, `academy_practice_entries`,
+`academy_teacher_assignments`, `academy_teacher_invites`, `academy_teachers`.
+No `private` schema. No storage buckets and no storage policies.
 
-- Tables: the seven `academy_*` tables only. `academy_admins`,
-  `academy_platform_settings` and `academy_teacher_invites` do not exist in any
-  schema, so admin resolution, the owner bootstrap, the signup gate and teacher
-  invitations have nothing to read or write live.
-- Columns match the code for `academy_children` (`id`, `guardian_id`,
-  `display_name`, `birth_year`, `created_at`), `academy_guardians` (`id`,
-  `display_name`, `locale`, `consent_version`, `consented_at`) and
-  `academy_teachers` (`id`, `display_name`, `time_zone`, `status`,
-  `created_at`).
-- RLS is enabled on all seven tables; 20 policies exist, all for role
-  `authenticated`; none mentions an admin or a settings table.
-- Triggers are attached as the repo writes them: `academy_children_birth_year_guard`,
-  `academy_guardians_id_guard`, `academy_lessons_assignment`,
-  `academy_lessons_time_zone`, `academy_learning_plans_updated_at`,
-  `academy_practice_entries_date_guard`, `academy_teachers_time_zone`.
-- Functions: only `academy_guardian_session_summaries` is `SECURITY DEFINER`.
-  None of the invitation, invite-acceptance or student RPCs exist.
-- There is no trigger on `auth.users` and no registration-gate function, so the
-  `owner_only` signup rule is not enforced by the database today, and signup is
-  enabled in the auth settings.
-- No `private` schema, no `student_logins` / `student_password_resets` /
-  `account_audit_log` table, no storage buckets, no custom SMTP.
-- Migration history holds five entries, all `2026-11-04`
-  (`20261104061203` to `20261104061307`). Nothing from `20261116`, `20261120`,
-  `20261121` or `20261128` is recorded, yet tables and triggers written in
-  `20261116` do exist. So that file was applied outside the tracked migration
-  path and only in part: three of its tables are missing. The cause is unknown
-  and cannot be settled from the outside.
+Rows: `academy_admins` 1, `academy_guardians` 1, `academy_children` 2,
+`academy_learning_plans` 1, `academy_practice_entries` 1,
+`academy_platform_settings` 1, `academy_individual_lessons` 0,
+`academy_teacher_assignments` 0, `academy_teacher_invites` 0,
+`academy_teachers` 0, `auth.users` 1. One guardian account with two children.
 
-The consequence for this branch: `20261128_student_accounts_private.sql` has
-never run anywhere, and the username, activation, recovery, suspension and
-audit tables it creates exist in no project. The same is true of the three
-`2026112x` hardening migrations. Until they are applied to a real test project,
-every student endpoint fails closed by design.
+Policies: 30, all for role `authenticated`.
+- `academy_admins`: read self or admin; insert only when `id = auth.uid()` and
+  `academy_is_owner_account()`.
+- `academy_children`: guardian own select/insert/update plus admin read; no
+  delete policy. `academy_guardians`: own select/insert/update only; no delete.
+- `academy_individual_lessons`: admin all; teacher read of assigned lessons
+  while the assignment and the teacher are active; teacher update only while
+  `status = 'scheduled'` under the same test.
+- `academy_learning_plans`, `academy_practice_entries`: guardian all scoped to
+  `guardian_id = auth.uid()` and to a child owned by that guardian, plus
+  delete-own and admin read.
+- `academy_teacher_assignments`: admin all, read self when active.
+- `academy_teacher_invites`: admin read, admin insert with
+  `created_by = auth.uid()`. `academy_teachers`: admin all, read self when
+  active.
 
-Two further consequences: there is no separate running preview project to test
-against, and the refs the owner named belong to a different account or
-organization than this token. Which ref is the authorized test target is an
-open question for the owner; until it is answered, nothing is written.
+Triggers: eight in `public` (birth-year guard, guardian id guard, lesson
+assignment, lesson teacher-outcome-only, lesson time zone, learning plan
+`updated_at`, practice date guard, teacher time zone) and one on `auth.users`:
+`academy_enforce_registration_mode`. The owner-only signup rule is live.
+
+Functions: twelve `academy_*` functions, all with `search_path = pg_catalog`.
+`SECURITY DEFINER`: `academy_accept_teacher_invite`, `academy_is_admin`,
+`academy_is_owner_account`, `academy_teacher_roster`,
+`academy_teacher_outcome_only`, `academy_guardian_session_summaries`,
+`academy_individual_lesson_assignment_guard`, `academy_enforce_registration_mode`.
+
+`academy_platform_settings` holds one row: `signup_mode = owner_only`,
+`owner_email = abdelrahmanbakri113@gmail.com`, updated 2026-11-16.
+
+Migration history: eight entries, all repo migrations through 2026-11-21.
+`20261128_student_accounts_private.sql` is not applied, so there is no private
+schema and no `student_logins`, `student_password_resets` or
+`account_audit_log` table. The student username, activation, recovery and
+suspension features cannot run on this project until that migration is applied.
+
+Auth settings: `site_url` is still `http://localhost:3000`; the redirect
+allow-list holds two Vercel preview URLs pointing at `/auth/family/callback` and
+`/auth/teacher/invite`, paths this repository does not have (it serves
+`/auth/callback` and `/teacher-invite`); confirm email on; signup on; JWT 3600
+seconds; no custom SMTP; captcha off; GitHub and Google providers off.
+
+### What that means for testing
+
+Registration can be exercised in the app today: the database gate is in place
+and the guardian and child rows are real.
+
+Email cannot be tested yet, and the cause is configuration, not code. Three
+settings block it: `site_url` points at localhost, the allow-list names routes
+that no longer exist, and there is no SMTP. Changing them is a write on the
+preview project and needs the owner's go-ahead.
+
+The live project carries four admin and teacher policies and two functions
+(`academy_teacher_roster`, `academy_teacher_outcome_only`) that the repository
+migrations do not contain. They exist only in the live project and should be
+folded back into the repo.
 
 ## Priority order proposed for Phase 2
 
-1. Live baseline: settle which project ref is the authorized test target, then
-   apply the proposed private migration there and record the real schema,
-   policies and function list. The read-only half is done and recorded above.
+1. Live baseline: done and recorded above. Next is applying
+   `20261128_student_accounts_private.sql` to the preview project, which needs
+   the owner's go-ahead, then fixing the preview auth settings so email can be
+   tested at all.
 2. Make the student path provable end to end: invitation, activation, login,
    recovery, suspension, with RLS checks under real JWTs.
 3. Close the guardian/child integrity gap: `guardian_students` many-to-many and
