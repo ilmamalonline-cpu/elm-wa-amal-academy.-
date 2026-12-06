@@ -96,6 +96,20 @@ export async function POST(request: Request) {
   })
   if (createError || !created.user) return NextResponse.json({ error: 'failed' }, { status: 500 })
 
+  // The login route rebuilds the internal address from the auth user id, so the
+  // address stored on the user has to be exactly that one. The id only exists
+  // after creation, which is why the placeholder above is replaced here. If the
+  // replacement fails, the user is deleted so no account with an address the
+  // login route cannot reconstruct is left behind.
+  const { error: addressError } = await service.auth.admin.updateUserById(created.user.id, {
+    email: internalAuthEmail(created.user.id),
+    email_confirm: true,
+  })
+  if (addressError) {
+    await service.auth.admin.deleteUser(created.user.id).catch(() => undefined)
+    return NextResponse.json({ error: 'failed' }, { status: 500 })
+  }
+
   const { error: registryError } = await service.rpc('academy_create_student_login', {
     p_child_id: childId,
     p_auth_user_id: created.user.id,

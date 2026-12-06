@@ -79,3 +79,22 @@ test('invitation links carry the token in the fragment and expire in a week', ()
   assert.equal(invitationLink('https://academy.example/', 'abc+/='), 'https://academy.example/student-activate#token=abc%2B%2F%3D')
   assert.doesNotMatch(invitationLink('https://academy.example', 'abc'), /\?token=/)
 })
+
+test('the student auth address stored at creation is the one the login route rebuilds', async () => {
+  const { readFileSync } = await import('node:fs')
+  const { resolve } = await import('node:path')
+  const root = resolve(import.meta.dirname, '..')
+  const invite = readFileSync(resolve(root, 'app/api/student-invite/route.ts'), 'utf8')
+  const login = readFileSync(resolve(root, 'lib/academy/student-login.ts'), 'utf8')
+
+  // Login derives the address from the auth user id.
+  assert.match(login, /internalAuthEmail\(resolved\.authUserId\)/)
+
+  // Creation writes a placeholder first, then replaces it with exactly the
+  // address login will rebuild, so the two can never disagree.
+  const placeholder = invite.indexOf('internalAuthEmail(crypto.randomUUID())')
+  const replacement = invite.indexOf('internalAuthEmail(created.user.id)')
+  assert.ok(placeholder > -1, 'creation uses a placeholder address')
+  assert.ok(replacement > placeholder, 'the placeholder is replaced by the id-derived address')
+  assert.match(invite, /updateUserById\(created\.user\.id/)
+})
