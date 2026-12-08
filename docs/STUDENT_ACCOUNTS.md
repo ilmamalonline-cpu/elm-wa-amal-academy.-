@@ -40,7 +40,7 @@ The endpoints need `SUPABASE_SERVICE_ROLE_KEY` (server-only) in Vercel. This is 
 ### Recovery and suspension (2026-12-06)
 - Recovery is offered only for an active login. Pending accounts are activated, suspended ones reactivated, revoked ones replaced.
 - Under 13: the guardian controls activation, recovery and suspension; 13 and over: guardian or admin, and the student still cannot change their own status.
-- Proposed SQL adds `private.student_password_resets` and four service_role functions (`academy_create_student_reset`, `academy_peek_student_reset`, `academy_complete_student_reset`, `academy_set_student_status`). Unapplied.
+- The SQL for this adds `private.student_password_resets` and four service_role functions (`academy_create_student_reset`, `academy_peek_student_reset`, `academy_complete_student_reset`, `academy_set_student_status`). It was applied on 2026-12-06 with the rest of the private-schema migration; the live project carries all four (re-checked on 2026-12-08 by listing `pg_proc`), so the earlier "unapplied" note in this file was stale.
 - The suspension window is the project's JWT lifetime, not zero: the ban stops refreshes, but an access token already issued stays valid until it expires. Closing that gap needs a status check inside RLS, which is database work and is not written yet.
 
 ### Not verified
