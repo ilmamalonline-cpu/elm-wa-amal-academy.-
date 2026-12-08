@@ -200,7 +200,7 @@ refused; a reserved one is created; the public sign-up form cannot reserve.
 | --- | --- | --- |
 | One child, one guardian | Deferred by the owner on 2026-12-08. `academy_children.guardian_id` is a single column; the many-to-many design is written but not applied. | `docs/MULTI_GUARDIAN_DESIGN.md` |
 | No email | No SMTP on the project, so confirmation and recovery mail cannot be sent. Accounts created by the server are created already confirmed, which is why the student flow works without it. | `docs/EMAIL_AND_LINKS_SETUP.md` |
-| The reservation admits any kind of account | A reserved address can create a guardian or a teacher account, not only a student. The insert point cannot check the kind (section 4). The reachable part, a student promoting itself to guardian through the Data API, is closed by a written migration. | `supabase/migrations/20261208_student_role_boundary.sql`, not applied |
+| The reservation admits any kind of account | A reserved address can create a guardian or a teacher account, not only a student. The insert point cannot check the kind (section 4). The reachable part, a student promoting itself to guardian through the Data API, is closed by a written migration that was validated in rolled-back transactions and is not applied. | `supabase/migrations/20261208_student_role_boundary.sql`, not applied |
 | Suspension is not immediate | A ban stops refreshes; an issued access token lives up to its one-hour lifetime. | `docs/STUDENT_ACCOUNTS.md`, "Recovery and suspension" |
 | Rate limiting is per instance | In-memory, so not a global limit. Needs a shared store before launch. | `docs/STUDENT_ACCOUNTS.md` |
 | No audit trail for admin actions | Only the private student account log exists. | `docs/ARCHITECTURE_RECONCILIATION.md` |

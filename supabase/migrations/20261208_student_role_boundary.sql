@@ -33,6 +33,12 @@
 -- admins are closed by academy_admins_owner_bootstrap, which requires
 -- academy_is_owner_account().
 --
+-- Validated on 2026-12-08 against the preview project inside transactions that
+-- were rolled back, so nothing persisted: the file installs without error, a
+-- normal guardian write still succeeds, and the same write from an account that
+-- holds a student credential is refused with the message below. The function
+-- and the trigger did not exist afterwards and the row counts were unchanged.
+--
 -- The guard reads a private table, which the caller cannot reach, so it is a
 -- SECURITY DEFINER function owned by postgres with search_path pinned, matching
 -- every other guard in this schema.
