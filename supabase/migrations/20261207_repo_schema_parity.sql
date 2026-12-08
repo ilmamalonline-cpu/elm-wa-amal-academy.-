@@ -1,5 +1,7 @@
--- PROPOSED, NOT APPLIED. Written so a fresh database can be built from the
--- repository alone.
+-- APPLIED to the preview project on 2026-12-08 and recorded as
+-- 20261208143600 in supabase_migrations.schema_migrations. Written so a fresh
+-- database can be built from the repository alone; every statement is guarded,
+-- so re-running it against a database that already has the objects is a no-op.
 --
 -- The repository could not rebuild the schema it depends on: academy_guardians
 -- and academy_children were created by four migrations that exist only in the
@@ -88,5 +90,34 @@ begin
   if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'academy_practice_entries' and policyname = 'academy_practice_entries_delete_own') then
     create policy academy_practice_entries_delete_own on public.academy_practice_entries for delete to authenticated
       using (guardian_id = auth.uid() and exists (select 1 from public.academy_children c where c.id = academy_practice_entries.child_id and c.guardian_id = auth.uid()));
+  end if;
+end $$;
+
+-- The id-immutability guard on academy_guardians. The function body below is
+-- copied byte for byte from the live project so that re-running this file
+-- against it replaces the function with an identical one.
+create or replace function public.academy_guardians_immutable_id()
+returns trigger
+language plpgsql
+set search_path to 'pg_catalog'
+as $function$
+BEGIN
+  IF NEW.id IS DISTINCT FROM OLD.id THEN
+    RAISE EXCEPTION 'guardian id is immutable' USING ERRCODE = '22023';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_trigger
+    where tgname = 'academy_guardians_id_guard'
+      and tgrelid = 'public.academy_guardians'::regclass
+  ) then
+    create trigger academy_guardians_id_guard
+      before update of id on public.academy_guardians
+      for each row execute function public.academy_guardians_immutable_id();
   end if;
 end $$;
