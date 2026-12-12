@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { createInvitationToken, formatLessonTime, hashInvitationToken, subjectLabel, zonedLocalDateTimeToIso, type Locale } from '@/lib/academy/domain'
+import { StudentLoginCard } from '@/components/dashboard/StudentLoginCard'
+import { browserSiteOrigin } from '@/lib/academy/site-url'
 
-type ChildRow = { id: string; guardian_id: string; display_name: string; created_at: string }
+type ChildRow = { id: string; guardian_id: string; display_name: string; birth_year: number; created_at: string }
 type TeacherRow = { id: string; display_name: string; time_zone: string; status: 'active' | 'suspended'; created_at: string }
 type AssignmentRow = { teacher_id: string; child_id: string; status: 'active' | 'inactive' }
 type LessonRow = { id: string; teacher_id: string; child_id: string; subject: 'quran' | 'nur_al_bayan' | 'tajweed'; starts_at: string; ends_at: string; time_zone: string; status: 'scheduled' | 'cancelled'; outcome: 'attended_completed' | 'attended_incomplete' | 'absent' | null }
@@ -28,6 +30,7 @@ export function AdminWorkspace({ locale }: { locale: Locale }) {
   const [childId, setChildId] = useState('')
   const [teacherId, setTeacherId] = useState('')
   const [subject, setSubject] = useState<'quran' | 'nur_al_bayan' | 'tajweed'>('quran')
+  const [loginChildId, setLoginChildId] = useState('')
   const [startsAt, setStartsAt] = useState('')
   const [endsAt, setEndsAt] = useState('')
 
@@ -40,7 +43,7 @@ export function AdminWorkspace({ locale }: { locale: Locale }) {
     setAdmin(Boolean(adminRow))
     if (!adminRow) { setLoading(false); return }
     const [childResult, teacherResult, assignmentResult, lessonResult, inviteResult] = await Promise.all([
-      supabase.from('academy_children').select('id,guardian_id,display_name,created_at').order('created_at', { ascending: false }).limit(100),
+      supabase.from('academy_children').select('id,guardian_id,display_name,birth_year,created_at').order('created_at', { ascending: false }).limit(100),
       supabase.from('academy_teachers').select('id,display_name,time_zone,status,created_at').order('created_at', { ascending: false }).limit(100),
       supabase.from('academy_teacher_assignments').select('teacher_id,child_id,status').limit(200),
       supabase.from('academy_individual_lessons').select('id,teacher_id,child_id,subject,starts_at,ends_at,time_zone,status,outcome').order('starts_at', { ascending: true }).limit(100),
@@ -53,9 +56,10 @@ export function AdminWorkspace({ locale }: { locale: Locale }) {
     setInvites(inviteResult.data ?? [])
     if (childResult.error || teacherResult.error || lessonResult.error) setError(ar ? 'تعذّر تحميل بعض بيانات الإدارة.' : 'Could not load some administration data.')
     if (!childId && childResult.data?.[0]) setChildId(childResult.data[0].id)
+    if (!loginChildId && childResult.data?.[0]) setLoginChildId(childResult.data[0].id)
     if (!teacherId && teacherResult.data?.[0]) setTeacherId(teacherResult.data[0].id)
     setLoading(false)
-  }, [ar, childId, supabase, teacherId])
+  }, [ar, childId, loginChildId, supabase, teacherId])
 
   useEffect(() => { const timer = setTimeout(() => { void load() }, 0); return () => clearTimeout(timer) }, [load])
 
@@ -72,7 +76,7 @@ export function AdminWorkspace({ locale }: { locale: Locale }) {
       const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
       const { error: insertError } = await supabase.from('academy_teacher_invites').insert({ invited_email: invitedEmail, display_name: displayName, token_hash: tokenHash, created_by: userId, expires_at: expiresAt })
       if (insertError) throw insertError
-      const link = new URL('/teacher-invite', window.location.origin)
+      const link = new URL('/teacher-invite', browserSiteOrigin())
       link.hash = new URLSearchParams({ token }).toString()
       setInviteLink(link.toString())
       setNotice(ar ? 'أُنشئت دعوة صالحة لأسبوع. انسخ الرابط ومرّره للمعلم بنفسك.' : 'A 7-day invitation was created. Copy and forward the link yourself.')
@@ -154,6 +158,28 @@ export function AdminWorkspace({ locale }: { locale: Locale }) {
       <div className="card p-6"><h2 className="font-display text-xl font-bold text-sidr-900">{ar ? 'إسناد معلم لطفل' : 'Assign a teacher'}</h2><form onSubmit={assignTeacher} className="mt-4 space-y-3"><label className="block text-sm font-medium text-sidr-900">{ar ? 'الطفل' : 'Child'}<select className="input-field mt-1" value={childId} onChange={(event) => setChildId(event.target.value)} required><option value="">{ar ? 'اختر طفلًا' : 'Choose child'}</option>{children.map((child) => <option key={child.id} value={child.id}>{child.display_name}</option>)}</select></label><label className="block text-sm font-medium text-sidr-900">{ar ? 'المعلم النشط' : 'Active teacher'}<select className="input-field mt-1" value={teacherId} onChange={(event) => setTeacherId(event.target.value)} required><option value="">{ar ? 'اختر معلمًا' : 'Choose teacher'}</option>{teachers.filter((teacher) => teacher.status === 'active').map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.display_name}</option>)}</select></label><button className="btn-primary" disabled={busy || !children.length || !activeTeachers}>{ar ? 'إسناد المعلم' : 'Assign teacher'}</button></form><div className="mt-5 space-y-2">{assignments.map((assignment) => <p key={`${assignment.teacher_id}:${assignment.child_id}`} className="rounded-lg bg-parchment px-3 py-2 text-sm text-ink-soft">{teacherNames.get(assignment.teacher_id) ?? '—'} → {childNames.get(assignment.child_id) ?? '—'} · {assignment.status}</p>)}</div></div>
 
       <div className="card p-6"><h2 className="font-display text-xl font-bold text-sidr-900">{ar ? 'جدولة جلسة فردية' : 'Schedule an individual session'}</h2><p className="mt-2 text-sm leading-6 text-ink-soft">{ar ? 'اختر نوع الجلسة والموعد فقط. لا تُدخل رابط Zoom أو مواد الدرس.' : 'Set the subject and schedule only. Do not enter Zoom links or lesson materials.'}</p><form onSubmit={scheduleLesson} className="mt-4 space-y-3"><label className="block text-sm font-medium text-sidr-900">{ar ? 'الطفل' : 'Child'}<select className="input-field mt-1" value={childId} onChange={(event) => setChildId(event.target.value)} required><option value="">{ar ? 'اختر طفلًا' : 'Choose child'}</option>{children.map((child) => <option key={child.id} value={child.id}>{child.display_name}</option>)}</select></label><label className="block text-sm font-medium text-sidr-900">{ar ? 'المعلم' : 'Teacher'}<select className="input-field mt-1" value={teacherId} onChange={(event) => setTeacherId(event.target.value)} required><option value="">{ar ? 'اختر معلمًا' : 'Choose teacher'}</option>{teachers.filter((teacher) => teacher.status === 'active').map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.display_name}</option>)}</select></label><label className="block text-sm font-medium text-sidr-900">{ar ? 'المادة' : 'Subject'}<select className="input-field mt-1" value={subject} onChange={(event) => setSubject(event.target.value as typeof subject)}><option value="quran">{subjectLabel('quran', locale)}</option><option value="tajweed">{subjectLabel('tajweed', locale)}</option><option value="nur_al_bayan">{subjectLabel('nur_al_bayan', locale)}</option></select></label><div className="grid gap-3 sm:grid-cols-2"><label className="text-sm font-medium text-sidr-900">{ar ? 'البداية (توقيت المعلم)' : 'Start (teacher time zone)'}<input className="input-field mt-1" type="datetime-local" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} required /></label><label className="text-sm font-medium text-sidr-900">{ar ? 'النهاية (توقيت المعلم)' : 'End (teacher time zone)'}<input className="input-field mt-1" type="datetime-local" value={endsAt} onChange={(event) => setEndsAt(event.target.value)} required /></label></div><button className="btn-primary" disabled={busy || !children.length || !activeTeachers}>{ar ? 'حفظ الموعد' : 'Save schedule'}</button></form></div>
+    </section>
+
+    <section className="grid gap-6 lg:grid-cols-2">
+      <div className="space-y-4">
+        <div className="card p-6">
+          <h2 className="font-display text-xl font-bold text-sidr-900">{ar ? 'حسابات الطلاب' : 'Student logins'}</h2>
+          <p className="mt-2 text-sm leading-6 text-ink-soft">{ar ? 'أنشئ حساب الطالب أو أوقفه أو أعد تفعيله، أو أنشئ رابط استعادة كلمة المرور. تسجيل الدخول باسم المستخدم وكلمة المرور فقط.' : 'Create, suspend or reactivate a student login, or issue a password-recovery link. Students sign in with a username and password only.'}</p>
+          <label className="mt-4 block text-sm font-medium text-sidr-900" htmlFor="admin-login-child">{ar ? 'الطفل' : 'Child'}</label>
+          <select id="admin-login-child" className="input-field mt-1" value={loginChildId} onChange={(event) => setLoginChildId(event.target.value)}>
+            {children.map((child) => <option value={child.id} key={child.id}>{child.display_name}</option>)}
+          </select>
+        </div>
+        {loginChildId && <StudentLoginCard key={loginChildId} locale={locale} childId={loginChildId} childName={children.find((child) => child.id === loginChildId)?.display_name ?? ''} birthYear={children.find((child) => child.id === loginChildId)?.birth_year ?? new Date().getFullYear()} />}
+      </div>
+      <div className="card p-6">
+        <h2 className="font-display text-xl font-bold text-sidr-900">{ar ? 'ملاحظات الإدارة' : 'Administration notes'}</h2>
+        <ul className="mt-3 space-y-2 text-sm leading-6 text-ink-soft">
+          <li>{ar ? 'حساب الطالب اختياري؛ من دون ١٣ سنة يحتاج وليّ أمر مرتبطًا، ومن ١٣ فأكثر يمكنه الدخول بنفسه.' : 'A student login is optional; under 13 it needs a linked guardian, and from 13 the student can sign in alone.'}</li>
+          <li>{ar ? 'الإيقاف يمنع الدخول الجديد فورًا، والجلسة المفتوحة تنتهي عند انتهاء صلاحية رمزها.' : 'Suspension blocks new sign-ins at once; an open session ends when its token expires.'}</li>
+          <li>{ar ? 'الروابط تعمل مرة واحدة فقط، وتُخزَّن بصمة التجزئة فقط.' : 'Links work once only, and only their hash is stored.'}</li>
+        </ul>
+      </div>
     </section>
 
     <section className="card p-6"><h2 className="font-display text-xl font-bold text-sidr-900">{ar ? 'الجلسات المسجلة' : 'Scheduled sessions'}</h2><div className="mt-4 grid gap-3 md:grid-cols-2">{lessons.slice(0, 20).map((lesson) => <article key={lesson.id} className="rounded-xl border border-mist-dark bg-white p-4"><div className="flex justify-between gap-2"><strong className="text-sidr-900">{childNames.get(lesson.child_id) ?? '—'}</strong><span className="badge-gold">{subjectLabel(lesson.subject, locale)}</span></div><p className="mt-2 text-sm text-ink-soft">{teacherNames.get(lesson.teacher_id) ?? '—'} · {formatLessonTime(lesson.starts_at, locale, lesson.time_zone)}</p><p className="mt-1 text-xs text-ink-soft">{lesson.status} · {lesson.outcome ?? (ar ? 'لم تسجّل النتيجة بعد' : 'Outcome pending')}</p></article>)}{lessons.length === 0 && <p className="rounded-lg bg-parchment p-4 text-sm text-ink-soft">{ar ? 'لا توجد جلسات بعد.' : 'No sessions yet.'}</p>}</div></section>

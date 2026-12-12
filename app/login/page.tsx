@@ -22,6 +22,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         </div>
       </div>
       <p className="mt-5 text-center text-sm text-ink-soft">{ar ? 'لا تملك حسابًا؟' : 'New to the academy?'} <Link href="/register" className="font-bold text-sidr-700 underline decoration-gold-500 underline-offset-4">{ar ? 'إنشاء حساب وليّ أمر' : 'Create a guardian account'}</Link></p>
+      <p className="mt-3 text-center text-sm text-ink-soft"><Link href="/student-login" className="font-bold text-sidr-700 underline decoration-gold-500 underline-offset-4">{ar ? 'طالب؟ سجّل الدخول باسم المستخدم' : 'Student? Sign in with your username'}</Link></p>
     </div>
   </main>
 }

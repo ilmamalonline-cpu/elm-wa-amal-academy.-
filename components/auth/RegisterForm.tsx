@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { CONSENT_VERSION, OWNER_EMAIL, normalizeEmail, type Locale } from '@/lib/academy/domain'
+import { browserSiteOrigin } from '@/lib/academy/site-url'
 
 export function RegisterForm({ locale }: { locale: Locale }) {
   const ar = locale === 'ar'
@@ -23,7 +24,7 @@ export function RegisterForm({ locale }: { locale: Locale }) {
     setError('')
     const supabase = createClient()
     const cleanEmail = normalizeEmail(email)
-    const callback = new URL('/auth/callback', window.location.origin)
+    const callback = new URL('/auth/callback', browserSiteOrigin())
     callback.searchParams.set('next', '/dashboard')
     const { data, error: signUpError } = await supabase.auth.signUp({
       email: cleanEmail,

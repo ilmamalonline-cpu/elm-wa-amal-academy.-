@@ -1,6 +1,6 @@
 # أكاديمية علم وعمل — Elm wa Amal Academy
 
-A bilingual, guardian-first academy platform built with Next.js and Supabase. A guardian owns the account and manages child profiles; children never sign in independently. The app supports general progress goals, session schedules and outcomes, teacher assignments, and one-time teacher invitations.
+A bilingual, guardian-first academy platform built with Next.js and Supabase. A guardian owns the account and manages child profiles. Student logins are optional: a child under 13 needs a linked guardian, who controls activation and recovery, while a child 13 or over may use a username login without a guardian link. The app supports general progress goals, session schedules and outcomes, teacher assignments, and one-time teacher invitations.
 
 ## Product boundaries
 
