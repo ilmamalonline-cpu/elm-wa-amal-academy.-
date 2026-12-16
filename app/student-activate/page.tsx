@@ -1,7 +1,13 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getLocale } from '@/lib/i18n/server'
 import { LanguageToggle } from '@/components/layout/LanguageToggle'
 import { StudentActivateForm } from '@/components/auth/StudentActivateForm'
+
+export const metadata: Metadata = {
+  title: 'تفعيل حساب الطالب',
+  robots: { index: false, follow: false },
+}
 
 export default async function StudentActivatePage() {
   const locale = await getLocale()

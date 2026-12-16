@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { MIN_STUDENT_PASSWORD_LENGTH } from '@/lib/academy/student-auth'
 import { activationPasswordMessage, checkActivationPassword, networkErrorMessage, studentActivationErrorMessage } from '@/lib/academy/student-form'
 import type { Locale } from '@/lib/academy/domain'
+import { Alert } from '@/components/ui/Alert'
 
 // The invitation link carries the token in the URL fragment, matching the
 // teacher invitation screen. The fragment never reaches the server or logs,
@@ -121,7 +122,7 @@ export function StudentActivateForm({ locale }: { locale: Locale }) {
         onChange={(event) => setConfirmation(event.target.value)}
       />
     </div>
-    {error && <p role="alert" className="rounded-lg bg-danger/10 px-3 py-2 text-sm leading-6 text-danger">{error}</p>}
+    {error && <Alert tone="danger">{error}</Alert>}
     <button className="btn-primary w-full" disabled={busy} type="submit">
       {busy ? (ar ? 'جارٍ التفعيل…' : 'Activating…') : (ar ? 'تفعيل الحساب' : 'Activate account')}
     </button>

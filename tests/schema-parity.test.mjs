@@ -7,7 +7,11 @@ const root = resolve(import.meta.dirname, '..')
 const sql = readFileSync(resolve(root, 'supabase/migrations/20261207_repo_schema_parity.sql'), 'utf8')
 
 test('the parity migration can build the two missing tables from scratch', () => {
-  assert.match(sql, /PROPOSED, NOT APPLIED/)
+  // The file declared itself PROPOSED until it was applied on 2026-12-08; the
+  // assertion now pins the state it is actually in, and the structural
+  // guarantees below are what the test exists for.
+  assert.match(sql, /APPLIED to the preview project on 2026-12-08/)
+  assert.doesNotMatch(sql, /PROPOSED, NOT APPLIED/)
   assert.match(sql, /create table if not exists public\.academy_guardians/)
   assert.match(sql, /create table if not exists public\.academy_children/)
   assert.match(sql, /guardian_id uuid not null references public\.academy_guardians\(id\) on delete cascade/)

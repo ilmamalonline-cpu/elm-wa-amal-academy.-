@@ -6,6 +6,7 @@ import { inviteErrorMessage, INVITATION_TTL_DAYS } from '@/lib/academy/student-i
 import { recoveryErrorMessage, RECOVERY_TTL_MINUTES } from '@/lib/academy/student-recovery'
 import { statusErrorMessage, type StatusAction } from '@/lib/academy/student-status'
 import type { Locale } from '@/lib/academy/domain'
+import { Alert } from '@/components/ui/Alert'
 
 type Status = 'loading' | 'none' | StudentAccountStatus
 type InitialState = { status: Exclude<Status, 'loading'>; username: string | null; suggestedUsername: string }
@@ -218,7 +219,7 @@ export function StudentLoginCard({ locale, childId, childName, birthYear, initia
       </div>
     </div>}
 
-    {error && <p role="alert" className="mt-4 rounded-lg bg-danger/10 px-3 py-2 text-sm leading-6 text-danger">{error}</p>}
-    {notice && <p role="status" className="mt-4 rounded-lg bg-sidr-50 px-3 py-2 text-sm leading-6 text-sidr-700">{notice}</p>}
+    {error && <Alert tone="danger">{error}</Alert>}
+    {notice && <Alert tone="success">{notice}</Alert>}
   </div>
 }

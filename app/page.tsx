@@ -8,26 +8,52 @@ export default async function HomePage() {
   const ar = locale === 'ar'
   const features = ar
     ? [
-        ['وليّ الأمر يدير الحساب', 'حساب واحد لوليّ الأمر لإدارة ملفات أطفاله ومتابعة مواعيدهم. لا توجد حسابات مستقلة للقُصّر.'],
+        ['وليّ الأمر يدير الحساب', 'حساب واحد لوليّ الأمر لإدارة ملفات أطفاله ومتابعة مواعيدهم. حساب الطالب اختياري، ولا يُنشئه الطفل بنفسه.'],
         ['متابعة واضحة وآمنة', 'خطط متابعة عامة، ومواعيد الجلسات ونتائجها، مع حماية بيانات الأسرة بصلاحيات منفصلة.'],
         ['المواد داخل Zoom', 'القرآن والتجويد ونور البيان يظلّ محتواها داخل جلسات Zoom؛ المنصة لا تستورد الدروس أو تخزنها.'],
       ]
     : [
-        ['One guardian account', 'A guardian manages child profiles and follows their sessions. Minors do not get separate accounts.'],
+        ['One guardian account', 'A single guardian account manages child profiles and follows their sessions. A student login is optional and is never created by the child.'],
         ['Clear, private follow-up', 'General learning goals, session schedules and outcomes, protected by family-level access controls.'],
         ['Materials stay in Zoom', 'Quran, Tajweed and Nur al-Bayan material stays in Zoom; the platform does not import or store lessons.'],
       ]
+  const subjects = ar
+    ? [
+        ['القرآن الكريم', 'حفظ وتلاوة ومراجعة، بخطة أسبوعية يتفق عليها وليّ الأمر مع المعلم.'],
+        ['التجويد', 'أحكام التلاوة ومخارج الحروف، مع تصحيح فردي داخل الجلسة.'],
+        ['نور البيان', 'تأسيس القراءة الصحيحة للحروف والكلمات قبل الانتقال إلى التلاوة.'],
+      ]
+    : [
+        ['Quran', 'Memorisation, recitation and revision on a weekly plan the guardian agrees with the teacher.'],
+        ['Tajweed', 'Recitation rules and articulation points, corrected one to one in the session.'],
+        ['Nur al-Bayan', 'Building correct letter and word reading before moving on to recitation.'],
+      ]
   return (
     <main className="min-h-screen bg-parchment">
-      <header className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
-        <Link href="/" className="flex items-center gap-3">
-          <span className="rounded-xl bg-sidr-50 p-2 text-sidr-700"><SoundWaveMark className="h-8 w-8" /></span>
-          <span><span className="block font-display text-xl font-bold text-sidr-900">أكاديمية علم وعمل</span><span className="block text-xs text-ink-soft">Elm wa Amal Academy</span></span>
+      <a href="#main" className="skip-link">{ar ? 'انتقل إلى المحتوى' : 'Skip to content'}</a>
+      <header className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-5 py-4 sm:px-8 sm:py-5">
+        <Link href="/" className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <span className="shrink-0 rounded-xl bg-sidr-50 p-2 text-sidr-700"><SoundWaveMark className="h-7 w-7 sm:h-8 sm:w-8" /></span>
+          <span className="min-w-0">
+            <span className="block whitespace-nowrap font-display text-lg font-bold leading-tight text-sidr-900 sm:text-xl">{ar ? 'أكاديمية علم وعمل' : 'Elm wa Amal Academy'}</span>
+            <span className="hidden text-xs text-ink-soft sm:block">{ar ? 'Elm wa Amal Academy' : 'أكاديمية علم وعمل'}</span>
+          </span>
         </Link>
-        <div className="flex items-center gap-3"><LanguageToggle locale={locale} /><Link href="/login" className="hidden text-sm font-semibold text-sidr-700 sm:inline">{ar ? 'دخول' : 'Sign in'}</Link><Link href="/register" className="btn-primary text-sm">{ar ? 'إنشاء حساب وليّ أمر' : 'Create guardian account'}</Link></div>
+        <nav aria-label={ar ? 'أقسام الصفحة' : 'Page sections'} className="hidden items-center gap-6 text-sm font-semibold text-sidr-700 lg:flex">
+          <a href="#subjects" className="hover:text-sidr-900">{ar ? 'المواد' : 'Subjects'}</a>
+          <a href="#how" className="hover:text-sidr-900">{ar ? 'كيف تبدأ' : 'How it starts'}</a>
+        </nav>
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <LanguageToggle locale={locale} />
+          <Link href="/login" className="hidden text-sm font-semibold text-sidr-700 sm:inline">{ar ? 'دخول' : 'Sign in'}</Link>
+          <Link href="/register" className="btn-primary whitespace-nowrap px-3 py-2 text-xs sm:px-6 sm:py-3 sm:text-sm">
+            <span className="sm:hidden">{ar ? 'ابدأ' : 'Start'}</span>
+            <span className="hidden sm:inline">{ar ? 'إنشاء حساب وليّ أمر' : 'Create guardian account'}</span>
+          </Link>
+        </div>
       </header>
 
-      <section className="relative overflow-hidden border-y border-gold-300 bg-white">
+      <section id="main" className="relative overflow-hidden border-y border-gold-300 bg-white">
         <div className="pointer-events-none absolute -end-20 -top-28 h-80 w-80 rounded-full border-[32px] border-gold-100 sm:-end-8 sm:-top-40 sm:h-[34rem] sm:w-[34rem]" />
         <div className="relative mx-auto grid max-w-7xl gap-10 px-5 py-16 sm:px-8 sm:py-24 lg:grid-cols-[1.15fr_.85fr] lg:items-center">
           <div>
@@ -35,9 +61,9 @@ export default async function HomePage() {
             <h1 className="mt-6 max-w-3xl font-display text-4xl font-bold leading-tight text-sidr-900 sm:text-6xl">{ar ? 'رحلة تعلّم منظّمة، تبدأ من الأسرة' : 'A thoughtful learning journey, led by family'}</h1>
             <p className="mt-6 max-w-2xl text-lg leading-8 text-ink-soft">{ar ? 'مساحة آمنة لوليّ الأمر لتنظيم ملفات أطفاله ومواعيدهم ومتابعتهم مع المعلم. تفاصيل الدرس ومواده تظلّ بين المعلم والأسرة داخل Zoom.' : 'A secure place for guardians to manage children’s profiles, schedules and progress with their teacher. Lesson materials and teaching stay between the teacher and family in Zoom.'}</p>
             <div className="mt-8 flex flex-wrap gap-3"><Link href="/register" className="btn-primary">{ar ? 'ابدأ بحساب وليّ الأمر' : 'Start with a guardian account'}</Link><Link href="/login" className="btn-secondary">{ar ? 'لديّ حساب بالفعل' : 'I already have an account'}</Link></div>
-            <p className="mt-5 text-sm font-medium text-sidr-700">{ar ? 'لا حسابات للأطفال — لا تحصيل أموال حقيقي — لا تخزين لمواد الدروس' : 'No child logins — no real payment collection — no lesson materials stored'}</p>
+            <p className="mt-5 text-sm font-medium text-sidr-700">{ar ? 'حساب وليّ أمر واحد — حساب الطالب اختياري وبإشراف الأسرة — لا تُخزَّن مواد الدروس' : 'One guardian account — student logins are optional and guardian-controlled — no lesson materials stored'}</p>
           </div>
-          <div className="relative rounded-[2rem] border border-gold-300 bg-sidr-900 p-7 text-white shadow-card-hover sm:p-10">
+          <div id="how" className="relative rounded-[2rem] border border-gold-300 bg-sidr-900 p-7 text-white shadow-card-hover sm:p-10">
             <div className="absolute end-5 top-5 h-16 w-16 rounded-full border border-gold-500/50" />
             <p className="text-sm font-semibold tracking-wide text-gold-300">{ar ? 'من وليّ الأمر إلى المعلم' : 'From guardian to teacher'}</p>
             <div className="mt-7 space-y-4">
@@ -52,7 +78,19 @@ export default async function HomePage() {
         <div className="mb-8 flex items-end justify-between gap-4"><div><p className="text-sm font-bold text-gold-700">{ar ? 'مساحة موحّدة' : 'One connected space'}</p><h2 className="mt-2 font-display text-3xl font-bold text-sidr-900">{ar ? 'مصمّمة للعائلة والمعلم' : 'Designed for families and teachers'}</h2></div><span className="hidden h-1 w-24 rounded-full bg-gold-500 sm:block" /></div>
         <div className="grid gap-5 md:grid-cols-3">{features.map(([title, body], i) => <article key={title} className="card relative overflow-hidden p-6 sm:p-7"><span className="absolute end-0 top-0 h-1.5 w-full bg-gradient-to-l from-gold-500 via-gold-300 to-sidr-600" /><span className="badge-gold">0{i + 1}</span><h3 className="mt-5 font-display text-xl font-bold text-sidr-900">{title}</h3><p className="mt-3 leading-7 text-ink-soft">{body}</p></article>)}</div>
       </section>
-      <footer className="border-t border-mist-dark bg-white px-5 py-7 text-center text-sm text-ink-soft">© {new Date().getFullYear()} أكاديمية علم وعمل <span className="mx-2 text-gold-600">·</span>{ar ? 'المدفوعات تجريبية فقط' : 'Payments are simulated only'}</footer>
+
+      <section id="subjects" className="border-y border-mist-dark bg-white">
+        <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-16">
+          <p className="text-sm font-bold text-gold-700">{ar ? 'المواد' : 'Subjects'}</p>
+          <h2 className="mt-2 font-display text-3xl font-bold text-sidr-900">{ar ? 'ثلاث مواد، جلسة فردية مباشرة' : 'Three subjects, taught live one to one'}</h2>
+          <div className="mt-8 grid gap-5 md:grid-cols-3">
+            {subjects.map(([title, body]) => <article key={title} className="rounded-2xl border border-mist-dark bg-parchment p-6"><h3 className="font-display text-xl font-bold text-sidr-900">{title}</h3><p className="mt-3 leading-7 text-ink-soft">{body}</p></article>)}
+          </div>
+          <p className="mt-6 text-sm leading-7 text-ink-soft">{ar ? 'المواد والتمارين يشاركها المعلم مع الأسرة خارج المنصة؛ المنصة تنظيم ومتابعة فقط.' : 'Teachers share materials and exercises with the family outside the platform; the platform is for organisation and follow-up only.'}</p>
+        </div>
+      </section>
+
+      <footer className="bg-white px-5 py-7 text-center text-sm text-ink-soft">© {new Date().getFullYear()} {ar ? 'أكاديمية علم وعمل' : 'Elm wa Amal Academy'}<span className="mx-2 text-gold-600">·</span>{ar ? 'تعليم القرآن والتجويد ونور البيان' : 'Quran, Tajweed and Nur al-Bayan teaching'}</footer>
     </main>
   )
 }

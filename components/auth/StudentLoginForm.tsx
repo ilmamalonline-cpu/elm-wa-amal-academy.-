@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { normalizeUsername } from '@/lib/academy/student-auth'
 import { networkErrorMessage, studentLoginErrorMessage } from '@/lib/academy/student-form'
 import type { Locale } from '@/lib/academy/domain'
+import { Alert } from '@/components/ui/Alert'
 
 export function StudentLoginForm({ locale }: { locale: Locale }) {
   const ar = locale === 'ar'
@@ -46,7 +47,7 @@ export function StudentLoginForm({ locale }: { locale: Locale }) {
 
   return <form onSubmit={handleSubmit} className="space-y-5" noValidate>
     <div>
-      <label htmlFor="student-username" className="mb-1.5 block text-sm font-semibold text-sidr-900">{ar ? 'اسم المستخدم' : 'Username'}</label>
+      <label htmlFor="student-username" className="field-label">{ar ? 'اسم المستخدم' : 'Username'}</label>
       <input
         id="student-username"
         className="input-field"
@@ -63,7 +64,7 @@ export function StudentLoginForm({ locale }: { locale: Locale }) {
       <p className="mt-1.5 text-xs text-ink-soft">{ar ? 'أحرف إنجليزية وأرقام ونقطة أو شرطة، من ٤ إلى ٢٤ حرفًا.' : 'Letters, numbers, dot or dash, 4 to 24 characters.'}</p>
     </div>
     <div>
-      <label htmlFor="student-password" className="mb-1.5 block text-sm font-semibold text-sidr-900">{ar ? 'كلمة المرور' : 'Password'}</label>
+      <label htmlFor="student-password" className="field-label">{ar ? 'كلمة المرور' : 'Password'}</label>
       <input
         id="student-password"
         className="input-field"
@@ -75,7 +76,7 @@ export function StudentLoginForm({ locale }: { locale: Locale }) {
         onChange={(event) => setPassword(event.target.value)}
       />
     </div>
-    {error && <p role="alert" className="rounded-lg bg-danger/10 px-3 py-2 text-sm leading-6 text-danger">{error}</p>}
+    {error && <Alert tone="danger">{error}</Alert>}
     <button className="btn-primary w-full" disabled={busy} type="submit">
       {busy ? (ar ? 'جارٍ الدخول…' : 'Signing in…') : (ar ? 'دخول' : 'Sign in')}
     </button>

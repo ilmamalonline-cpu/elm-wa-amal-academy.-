@@ -1,7 +1,14 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getLocale } from '@/lib/i18n/server'
 import { LanguageToggle } from '@/components/layout/LanguageToggle'
 import { LoginForm } from '@/components/auth/LoginForm'
+import { Alert } from '@/components/ui/Alert'
+
+export const metadata: Metadata = {
+  title: 'تسجيل الدخول',
+  robots: { index: false, follow: false },
+}
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const locale = await getLocale()
@@ -17,7 +24,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <div className="p-7 sm:p-9">
           <p className="badge-gold">{ar ? 'مرحبًا بعودتك' : 'Welcome back'}</p>
           <h1 className="mt-4 font-display text-3xl font-bold text-sidr-900">{ar ? 'تسجيل الدخول' : 'Sign in'}</h1>
-          {confirmationError && <p role="alert" className="mt-5 rounded-lg bg-danger/10 px-3 py-2 text-sm leading-6 text-danger">{ar ? 'تعذّر تأكيد الرابط؛ قد يكون منتهي الصلاحية أو مستخدمًا. اطلب رسالة تأكيد جديدة ثم أعد المحاولة.' : 'The confirmation link could not be verified. It may have expired or already been used. Request a new confirmation email and try again.'}</p>}
+          {confirmationError && <div className="mt-5"><Alert tone="danger">{ar ? 'تعذّر تأكيد الرابط؛ قد يكون منتهي الصلاحية أو مستخدمًا. اطلب رسالة تأكيد جديدة ثم أعد المحاولة.' : 'The confirmation link could not be verified. It may have expired or already been used. Request a new confirmation email and try again.'}</Alert></div>}
           <div className="mt-7"><LoginForm locale={locale} /></div>
         </div>
       </div>

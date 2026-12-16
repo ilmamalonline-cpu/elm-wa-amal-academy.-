@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { createInvitationToken, formatLessonTime, hashInvitationToken, subjectLabel, zonedLocalDateTimeToIso, type Locale } from '@/lib/academy/domain'
 import { StudentLoginCard } from '@/components/dashboard/StudentLoginCard'
 import { browserSiteOrigin } from '@/lib/academy/site-url'
+import { Alert } from '@/components/ui/Alert'
 
 type ChildRow = { id: string; guardian_id: string; display_name: string; birth_year: number; created_at: string }
 type TeacherRow = { id: string; display_name: string; time_zone: string; status: 'active' | 'suspended'; created_at: string }
@@ -143,7 +144,7 @@ export function AdminWorkspace({ locale }: { locale: Locale }) {
 
   return <div className="space-y-8">
     <section className="flex flex-wrap items-start justify-between gap-4"><div><p className="badge-gold">{ar ? 'لوحة الإدارة' : 'Administration'}</p><h1 className="mt-3 font-display text-3xl font-bold text-sidr-900">{ar ? 'إدارة الأكاديمية' : 'Academy operations'}</h1><p className="mt-2 text-ink-soft">{ar ? 'إدارة ملفات الأسرة والمعلمين والمواعيد، من دون إدارة مواد الدروس.' : 'Manage family profiles, teachers and schedules without managing lesson materials.'}</p></div><div className="rounded-2xl border border-gold-300 bg-gold-100 px-4 py-3 text-sm font-bold text-gold-700">{ar ? 'لا تحصيل مالي حقيقي' : 'No real payments collected'}</div></section>
-    {error && <p role="alert" className="rounded-xl bg-danger/10 px-4 py-3 text-sm text-danger">{error}</p>}{notice && <p role="status" className="rounded-xl bg-sidr-50 px-4 py-3 text-sm text-sidr-700">{notice}</p>}
+    {error && <Alert tone="danger">{error}</Alert>}{notice && <Alert tone="success">{notice}</Alert>}
     <section className="grid gap-4 sm:grid-cols-3"><div className="card p-5"><p className="text-sm text-ink-soft">{ar ? 'ملفات الأطفال' : 'Child profiles'}</p><strong className="mt-2 block text-3xl text-sidr-900">{children.length}</strong></div><div className="card p-5"><p className="text-sm text-ink-soft">{ar ? 'المعلمون النشطون' : 'Active teachers'}</p><strong className="mt-2 block text-3xl text-sidr-900">{activeTeachers}</strong></div><div className="card p-5"><p className="text-sm text-ink-soft">{ar ? 'دعوات معلّقَة' : 'Pending invitations'}</p><strong className="mt-2 block text-3xl text-sidr-900">{pendingInvites}</strong></div></section>
 
     <section className="grid gap-6 lg:grid-cols-2">

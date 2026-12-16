@@ -1,7 +1,13 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getLocale } from '@/lib/i18n/server'
 import { LanguageToggle } from '@/components/layout/LanguageToggle'
 import { StudentResetForm } from '@/components/auth/StudentResetForm'
+
+export const metadata: Metadata = {
+  title: 'استعادة كلمة المرور',
+  robots: { index: false, follow: false },
+}
 
 export default async function StudentResetPage() {
   const locale = await getLocale()

@@ -1,7 +1,14 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getLocale } from '@/lib/i18n/server'
 import { LanguageToggle } from '@/components/layout/LanguageToggle'
+import { Alert } from '@/components/ui/Alert'
 import { StudentLoginForm } from '@/components/auth/StudentLoginForm'
+
+export const metadata: Metadata = {
+  title: 'دخول الطالب',
+  robots: { index: false, follow: false },
+}
 
 export default async function StudentLoginPage({ searchParams }: { searchParams: Promise<{ activated?: string }> }) {
   const locale = await getLocale()
@@ -18,7 +25,7 @@ export default async function StudentLoginPage({ searchParams }: { searchParams:
           <p className="badge-gold">{ar ? 'بوابة الطالب' : 'Student portal'}</p>
           <h1 className="mt-4 font-display text-3xl font-bold text-sidr-900">{ar ? 'دخول الطالب' : 'Student sign in'}</h1>
           <p className="mt-3 leading-7 text-ink-soft">{ar ? 'ادخل باسم المستخدم وكلمة المرور اللذين حصلت عليهما من وليّ أمرك أو من الأكاديمية.' : 'Sign in with the username and password you received from your guardian or the academy.'}</p>
-          {justActivated && <p role="status" className="mt-5 rounded-lg bg-success/10 px-3 py-2 text-sm leading-6 text-success">{ar ? 'تم تفعيل حسابك. سجّل الدخول الآن.' : 'Your account is activated. Sign in now.'}</p>}
+          {justActivated && <div className="mt-5"><Alert tone="success">{ar ? 'تم تفعيل حسابك. سجّل الدخول الآن.' : 'Your account is activated. Sign in now.'}</Alert></div>}
           <div className="mt-7"><StudentLoginForm locale={locale} /></div>
         </div>
       </div>

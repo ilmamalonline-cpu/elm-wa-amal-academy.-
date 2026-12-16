@@ -6,6 +6,15 @@ import type { Database } from '@/types/database'
 const AUTH_PATHS = ['/login', '/register', '/student-login']
 
 export async function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl
+  const isAuthPath = AUTH_PATHS.includes(pathname)
+  const isDashboardPath = pathname === '/dashboard' || pathname.startsWith('/dashboard/')
+
+  // Public pages need no session. Skipping the auth round-trip keeps the
+  // landing page off Supabase's critical path, and keeps the public site up
+  // even when the Supabase environment is not configured.
+  if (!isAuthPath && !isDashboardPath) return NextResponse.next({ request })
+
   let response = NextResponse.next({ request })
   const supabase = createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -23,9 +32,6 @@ export async function proxy(request: NextRequest) {
   )
 
   const { data: { user } } = await supabase.auth.getUser()
-  const { pathname } = request.nextUrl
-  const isAuthPath = AUTH_PATHS.includes(pathname)
-  const isDashboardPath = pathname === '/dashboard' || pathname.startsWith('/dashboard/')
   const redirectWithCookies = (url: URL) => {
     const redirected = NextResponse.redirect(url)
     response.cookies.getAll().forEach((cookie) => redirected.cookies.set(cookie))

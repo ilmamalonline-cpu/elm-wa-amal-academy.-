@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import type { User } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
-import { OWNER_EMAIL } from '@/lib/academy/domain'
+import { OWNER_EMAIL } from '@/lib/academy/owner'
 import { isStudentAuthEmail } from '@/lib/academy/student-auth'
 
 export type PortalRole = 'admin' | 'teacher' | 'guardian' | 'student'

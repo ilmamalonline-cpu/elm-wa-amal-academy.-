@@ -1,7 +1,13 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getLocale } from '@/lib/i18n/server'
 import { LanguageToggle } from '@/components/layout/LanguageToggle'
 import { TeacherInviteForm } from '@/components/auth/TeacherInviteForm'
+
+export const metadata: Metadata = {
+  title: 'دعوة معلم',
+  robots: { index: false, follow: false },
+}
 
 export default async function TeacherInvitePage({ searchParams }: { searchParams: Promise<{ confirmed?: string }> }) {
   const locale = await getLocale()

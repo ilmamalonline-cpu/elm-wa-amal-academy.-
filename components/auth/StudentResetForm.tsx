@@ -5,6 +5,7 @@ import { MIN_STUDENT_PASSWORD_LENGTH } from '@/lib/academy/student-auth'
 import { activationPasswordMessage, checkActivationPassword, networkErrorMessage } from '@/lib/academy/student-form'
 import { recoveryErrorMessage } from '@/lib/academy/student-recovery'
 import type { Locale } from '@/lib/academy/domain'
+import { Alert } from '@/components/ui/Alert'
 
 // Same fragment convention as activation: the token is read in the browser and
 // removed from the address bar, so it never reaches a server log.
@@ -122,7 +123,7 @@ export function StudentResetForm({ locale }: { locale: Locale }) {
         onChange={(event) => setConfirmation(event.target.value)}
       />
     </div>
-    {error && <p role="alert" className="rounded-lg bg-danger/10 px-3 py-2 text-sm leading-6 text-danger">{error}</p>}
+    {error && <Alert tone="danger">{error}</Alert>}
     <button className="btn-primary w-full" disabled={busy} type="submit">
       {busy ? (ar ? 'جارٍ الحفظ…' : 'Saving…') : (ar ? 'تعيين كلمة المرور' : 'Set the new password')}
     </button>

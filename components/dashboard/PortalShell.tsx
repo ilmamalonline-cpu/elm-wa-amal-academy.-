@@ -16,6 +16,7 @@ export function PortalShell({ role, primaryRole = role, locale, children }: { ro
   const home = `/dashboard/${role}`
   return (
     <div className="min-h-screen bg-parchment">
+      <a href="#portal-main" className="skip-link">{locale === 'ar' ? 'انتقل إلى المحتوى' : 'Skip to content'}</a>
       <header className="border-b border-mist-dark bg-white/95">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <Link href={home} className="flex items-center gap-3" aria-label="أكاديمية علم وعمل">
@@ -28,15 +29,12 @@ export function PortalShell({ role, primaryRole = role, locale, children }: { ro
           <div className="flex items-center gap-3">
             {(role === 'teacher' || role === 'admin') && <Link className="text-sm font-semibold text-sidr-700 underline" href="/dashboard/guardian">{locale === 'ar' ? 'مساحة أسرتي' : 'My family'}</Link>}
             {role === 'guardian' && primaryRole !== 'guardian' && <Link className="text-sm font-semibold text-sidr-700 underline" href={`/dashboard/${primaryRole}`}>{roleNames[primaryRole][locale]}</Link>}
-            <span className="hidden rounded-full border border-gold-300 bg-gold-100 px-3 py-1 text-xs font-semibold text-gold-700 sm:inline">
-              {locale === 'ar' ? 'المدفوعات تجريبية فقط' : 'Payments are simulated only'}
-            </span>
             <LanguageToggle locale={locale} />
             <SignOutButton locale={locale} />
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">{children}</main>
+      <main id="portal-main" className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">{children}</main>
       <footer className="border-t border-mist-dark bg-white/70 px-4 py-5 text-center text-xs text-ink-soft">
         {locale === 'ar'
           ? 'لا تُخزّن المنصة مواد القرآن أو التجويد أو نور البيان. تفاصيل Zoom يشاركها المعلم خارج المنصة.'

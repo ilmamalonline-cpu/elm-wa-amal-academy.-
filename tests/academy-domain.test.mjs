@@ -8,11 +8,11 @@ import {
   hashInvitationToken,
   normalizeEmail,
   outcomeLabel,
-  signupModeAllows,
   subjectLabel,
   validateChildInput,
   zonedLocalDateTimeToIso,
 } from '../lib/academy/domain.ts'
+import { signupModeAllows } from '../lib/academy/owner.ts'
 
 const root = resolve(import.meta.dirname, '..')
 

@@ -1,6 +1,12 @@
+import type { Metadata } from 'next'
 import { getLocale } from '@/lib/i18n/server'
 import { getPortalRole } from '@/lib/auth/getPortal'
 import { PortalShell } from '@/components/dashboard/PortalShell'
+
+export const metadata: Metadata = {
+  title: 'حساب الطالب',
+  robots: { index: false, follow: false },
+}
 
 export default async function StudentDashboard() {
   const [{ role }, locale] = await Promise.all([getPortalRole(), getLocale()])

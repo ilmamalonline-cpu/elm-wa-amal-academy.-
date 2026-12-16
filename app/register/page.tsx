@@ -1,7 +1,13 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getLocale } from '@/lib/i18n/server'
 import { LanguageToggle } from '@/components/layout/LanguageToggle'
 import { RegisterForm } from '@/components/auth/RegisterForm'
+
+export const metadata: Metadata = {
+  title: 'إنشاء حساب وليّ أمر',
+  robots: { index: false, follow: false },
+}
 
 export default async function RegisterPage() {
   const locale = await getLocale()

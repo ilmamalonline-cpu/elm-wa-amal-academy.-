@@ -2,7 +2,6 @@ export type Locale = 'ar' | 'en'
 export type Subject = 'quran' | 'nur_al_bayan' | 'tajweed'
 export type LessonOutcome = 'attended_completed' | 'attended_incomplete' | 'absent'
 
-export const OWNER_EMAIL = 'abdelrahmanbakri113@gmail.com'
 export const CONSENT_VERSION = 'academy-family-2026-11'
 
 export function normalizeEmail(value: string): string {
@@ -68,14 +67,6 @@ export function zonedLocalDateTimeToIso(value: string, timeZone: string): string
     throw new Error('Local date-time does not exist in the selected time zone')
   }
   return new Date(guess).toISOString()
-}
-
-export type SignupMode = 'owner_only' | 'open' | 'closed'
-
-export function signupModeAllows(mode: SignupMode, email: string, ownerEmail = OWNER_EMAIL): boolean {
-  if (mode === 'open') return true
-  if (mode === 'owner_only') return normalizeEmail(email) === normalizeEmail(ownerEmail)
-  return false
 }
 
 export function createInvitationToken(): string {

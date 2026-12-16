@@ -9,7 +9,7 @@ import { resolve } from 'node:path'
 const modules = {
   'next/navigation': `export function redirect(path) { throw new Error('redirect:' + path) }`,
   '@/lib/supabase/server': `export async function createClient() { return globalThis.__academyTestClient }`,
-  '@/lib/academy/domain': `export const OWNER_EMAIL = 'abdelrahmanbakri113@gmail.com'`,
+  '@/lib/academy/owner': `export const OWNER_EMAIL = 'abdelrahmanbakri113@gmail.com'`,
 }
 // The real student-address helper is used as-is, so the routing rule under
 // test is the shipped one, not a copy.

@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { CONSENT_VERSION, OWNER_EMAIL, formatLessonTime, outcomeLabel, subjectLabel, validateChildInput, type Locale } from '@/lib/academy/domain'
+import { CONSENT_VERSION, formatLessonTime, outcomeLabel, subjectLabel, validateChildInput, type Locale } from '@/lib/academy/domain'
+import { Alert } from '@/components/ui/Alert'
 import { StudentLoginCard } from '@/components/dashboard/StudentLoginCard'
 import type { AcademyChild, AcademyGuardian } from '@/types/database'
 
@@ -16,7 +17,6 @@ export function GuardianWorkspace({ locale }: { locale: Locale }) {
   const router = useRouter()
   const supabase = useMemo(() => createClient(), [])
   const [userId, setUserId] = useState('')
-  const [email, setEmail] = useState('')
   const [guardian, setGuardian] = useState<AcademyGuardian | null>(null)
   const [children, setChildren] = useState<AcademyChild[]>([])
   const [plans, setPlans] = useState<PlanRow[]>([])
@@ -35,13 +35,15 @@ export function GuardianWorkspace({ locale }: { locale: Locale }) {
   const [minutes, setMinutes] = useState('15')
   const [consent, setConsent] = useState(false)
 
-  const load = useCallback(async () => {
-    setLoading(true)
+  // `quiet` re-reads the data without blanking the page. Every save uses it, so
+  // a guardian keeps their place, their selected child and their scroll
+  // position while the write round-trips.
+  const load = useCallback(async (options?: { quiet?: boolean }) => {
+    if (!options?.quiet) setLoading(true)
     setError('')
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) { setLoading(false); return }
     setUserId(user.id)
-    setEmail(user.email ?? '')
     const { data: guardianRow } = await supabase.from('academy_guardians').select('*').eq('id', user.id).maybeSingle()
     setGuardian(guardianRow)
     if (!guardianRow) {
@@ -53,7 +55,7 @@ export function GuardianWorkspace({ locale }: { locale: Locale }) {
     if (childError) setError(ar ? 'تعذّر تحميل ملفات الأطفال.' : 'Could not load child profiles.')
     const loadedChildren = childRows ?? []
     setChildren(loadedChildren)
-    if (!selectedId && loadedChildren.length) setSelectedId(loadedChildren[0].id)
+    setSelectedId((current) => current || loadedChildren[0]?.id || '')
     const childIds = loadedChildren.map((child) => child.id)
     if (childIds.length) {
       const [{ data: planRows }, { data: practiceRows }, summaries] = await Promise.all([
@@ -71,7 +73,7 @@ export function GuardianWorkspace({ locale }: { locale: Locale }) {
       setPlans([]); setPractice([]); setLessons({})
     }
     setLoading(false)
-  }, [ar, selectedId, supabase])
+  }, [ar, supabase])
 
   useEffect(() => { const timer = setTimeout(() => { void load() }, 0); return () => clearTimeout(timer) }, [load])
 
@@ -104,16 +106,11 @@ export function GuardianWorkspace({ locale }: { locale: Locale }) {
       setBusy(false); return
     }
     setGuardian({ id: userId, display_name: name.trim(), locale, consent_version: CONSENT_VERSION, consented_at: new Date().toISOString() })
-    if (email.trim().toLowerCase() === OWNER_EMAIL) {
-      const { data: existingAdmin } = await supabase.from('academy_admins').select('id').eq('id', userId).maybeSingle()
-      if (!existingAdmin) {
-        const { error: adminError } = await supabase.from('academy_admins').insert({ id: userId })
-        if (!adminError) { router.replace('/dashboard/admin'); router.refresh(); setBusy(false); return }
-      } else { router.replace('/dashboard/admin'); router.refresh(); setBusy(false); return }
-    }
-    setNotice(ar ? 'اكتمل ملف الأسرة.' : 'Family profile completed.')
     setBusy(false)
-    await load()
+    // Which portal this account belongs in is the server's decision: it reads
+    // the administrator, teacher and guardian rows and routes accordingly.
+    router.replace('/dashboard')
+    router.refresh()
   }
 
   async function addChild(event: React.FormEvent<HTMLFormElement>) {
@@ -126,7 +123,7 @@ export function GuardianWorkspace({ locale }: { locale: Locale }) {
     setBusy(true); setError(''); setNotice('')
     const { error: insertError } = await supabase.from('academy_children').insert({ guardian_id: userId, display_name: childName.trim(), birth_year: year })
     if (insertError) setError(ar ? 'تعذّر إضافة الملف. راجع سنة الميلاد وحاول مجددًا.' : 'Could not add the profile. Check the birth year and retry.')
-    else { setChildName(''); setNotice(ar ? 'أُضيف ملف الطفل.' : 'Child profile added.'); await load() }
+    else { setChildName(''); setNotice(ar ? 'أُضيف ملف الطفل.' : 'Child profile added.'); await load({ quiet: true }) }
     setBusy(false)
   }
 
@@ -139,7 +136,7 @@ export function GuardianWorkspace({ locale }: { locale: Locale }) {
     setBusy(true); setError(''); setNotice('')
     const { error: updateError } = await supabase.from('academy_children').update({ display_name: nextName, birth_year: nextYear }).eq('id', child.id).eq('guardian_id', userId)
     if (updateError) setError(ar ? 'تعذّر تحديث الملف.' : 'Could not update the profile.')
-    else { setNotice(ar ? 'تم تحديث الملف.' : 'Profile updated.'); await load() }
+    else { setNotice(ar ? 'تم تحديث الملف.' : 'Profile updated.'); await load({ quiet: true }) }
     setBusy(false)
   }
 
@@ -149,7 +146,7 @@ export function GuardianWorkspace({ locale }: { locale: Locale }) {
     setBusy(true); setError(''); setNotice('')
     const { error: saveError } = await supabase.from('academy_learning_plans').upsert({ child_id: selectedId, guardian_id: userId, goal: goal.trim(), weekly_target_minutes: Number(weeklyTarget) }, { onConflict: 'child_id' })
     if (saveError) setError(ar ? 'تعذّر حفظ هدف المتابعة.' : 'Could not save the learning goal.')
-    else { setNotice(ar ? 'تم حفظ هدف المتابعة.' : 'Learning goal saved.'); await load() }
+    else { setNotice(ar ? 'تم حفظ هدف المتابعة.' : 'Learning goal saved.'); await load({ quiet: true }) }
     setBusy(false)
   }
 
@@ -159,17 +156,24 @@ export function GuardianWorkspace({ locale }: { locale: Locale }) {
     setBusy(true); setError(''); setNotice('')
     const { error: saveError } = await supabase.from('academy_practice_entries').insert({ child_id: selectedId, guardian_id: userId, activity: ar ? 'تدريب عام' : 'General practice', minutes: Number(minutes), practiced_on: new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()), note: '' })
     if (saveError) setError(ar ? 'تعذّر تسجيل الدقائق.' : 'Could not record the practice minutes.')
-    else { setNotice(ar ? 'سُجّلت دقائق التدريب.' : 'Practice minutes recorded.'); await load() }
+    else { setNotice(ar ? 'سُجّلت دقائق التدريب.' : 'Practice minutes recorded.'); await load({ quiet: true }) }
     setBusy(false)
   }
 
-  if (loading) return <p className="py-16 text-center text-ink-soft">{ar ? 'جارٍ تحميل مساحة الأسرة…' : 'Loading family workspace…'}</p>
+  if (loading) return <div className="space-y-6" role="status" aria-live="polite" aria-busy="true">
+    <span className="sr-only">{ar ? 'جارٍ تحميل مساحة الأسرة…' : 'Loading family workspace…'}</span>
+    <div className="skeleton h-9 w-56" />
+    <div className="grid gap-6 lg:grid-cols-[.9fr_1.1fr]">
+      <div className="skeleton h-64" />
+      <div className="space-y-6"><div className="skeleton h-40" /><div className="skeleton h-40" /></div>
+    </div>
+  </div>
 
-  if (!guardian) return <section className="mx-auto max-w-2xl"><p className="badge-gold">{ar ? 'خطوة أخيرة' : 'One last step'}</p><h1 className="mt-3 font-display text-3xl font-bold text-sidr-900">{ar ? 'أكمل ملف وليّ الأمر' : 'Complete your guardian profile'}</h1><p className="mt-3 leading-7 text-ink-soft">{ar ? 'يحتاج الحساب إلى موافقتك واسم وليّ الأمر قبل إنشاء ملفات الأطفال.' : 'We need your consent and guardian name before child profiles can be created.'}</p><form onSubmit={completeGuardianProfile} className="card mt-6 space-y-5 p-6"><div><label className="mb-1.5 block text-sm font-semibold text-sidr-900">{ar ? 'اسم وليّ الأمر' : 'Guardian name'}</label><input className="input-field" required maxLength={200} value={name} onChange={(event) => setName(event.target.value)} /></div><label className="flex items-start gap-3 rounded-xl bg-parchment p-4 text-sm leading-6 text-ink-soft"><input type="checkbox" required checked={consent} onChange={(event) => setConsent(event.target.checked)} className="mt-1 accent-sidr-700" /><span>{ar ? 'أوافق على استخدام بيانات الأسرة لإدارة الملفات والمواعيد ونتائج الجلسات.' : 'I agree to use family data to manage profiles, schedules and session outcomes.'}</span></label>{error && <p role="alert" className="text-sm text-danger">{error}</p>}<button className="btn-primary" disabled={busy || !consent}>{busy ? (ar ? 'جارٍ الحفظ…' : 'Saving…') : (ar ? 'حفظ ومتابعة' : 'Save and continue')}</button></form></section>
+  if (!guardian) return <section className="mx-auto max-w-2xl"><p className="badge-gold">{ar ? 'خطوة أخيرة' : 'One last step'}</p><h1 className="mt-3 font-display text-3xl font-bold text-sidr-900">{ar ? 'أكمل ملف وليّ الأمر' : 'Complete your guardian profile'}</h1><p className="mt-3 leading-7 text-ink-soft">{ar ? 'يحتاج الحساب إلى موافقتك واسم وليّ الأمر قبل إنشاء ملفات الأطفال.' : 'We need your consent and guardian name before child profiles can be created.'}</p><form onSubmit={completeGuardianProfile} className="card mt-6 space-y-5 p-6"><div><label className="mb-1.5 block text-sm font-semibold text-sidr-900">{ar ? 'اسم وليّ الأمر' : 'Guardian name'}</label><input className="input-field" required maxLength={200} value={name} onChange={(event) => setName(event.target.value)} /></div><label className="flex items-start gap-3 rounded-xl bg-parchment p-4 text-sm leading-6 text-ink-soft"><input type="checkbox" required checked={consent} onChange={(event) => setConsent(event.target.checked)} className="mt-1 accent-sidr-700" /><span>{ar ? 'أوافق على استخدام بيانات الأسرة لإدارة الملفات والمواعيد ونتائج الجلسات.' : 'I agree to use family data to manage profiles, schedules and session outcomes.'}</span></label>{error && <Alert tone="danger">{error}</Alert>}<button className="btn-primary" disabled={busy || !consent}>{busy ? (ar ? 'جارٍ الحفظ…' : 'Saving…') : (ar ? 'حفظ ومتابعة' : 'Save and continue')}</button></form></section>
 
   return <div className="space-y-8">
     <section className="flex flex-wrap items-start justify-between gap-4"><div><p className="badge-gold">{ar ? 'مساحة الأسرة' : 'Family workspace'}</p><h1 className="mt-3 font-display text-3xl font-bold text-sidr-900">{ar ? `مرحبًا ${guardian.display_name}` : `Welcome, ${guardian.display_name}`}</h1><p className="mt-2 text-ink-soft">{ar ? 'أنت تدير ملفات الأطفال من حساب وليّ الأمر نفسه.' : 'Manage every child from this single guardian account.'}</p></div><div className="rounded-2xl border border-gold-300 bg-gold-100 px-4 py-3 text-sm font-semibold text-gold-700">{ar ? 'حساب الطالب اختياري وبإشرافك' : 'Student login is optional and guardian-controlled'}</div></section>
-    {error && <p role="alert" className="rounded-xl bg-danger/10 px-4 py-3 text-sm text-danger">{error}</p>}{notice && <p role="status" className="rounded-xl bg-sidr-50 px-4 py-3 text-sm text-sidr-700">{notice}</p>}
+    {error && <Alert tone="danger">{error}</Alert>}{notice && <Alert tone="success">{notice}</Alert>}
     <section className="grid gap-6 lg:grid-cols-[.9fr_1.1fr]">
       <div className="card p-6"><h2 className="font-display text-xl font-bold text-sidr-900">{ar ? 'ملفات الأطفال' : 'Child profiles'}</h2><p className="mt-2 text-sm leading-6 text-ink-soft">{ar ? 'أضف أبناءك أو حدّث بياناتهم. لا تُدخل محتوى دروس أو مواد تعليمية هنا.' : 'Add children or update their basic details. Do not enter lesson content or materials here.'}</p>
         {children.length > 0 && <div className="mt-5 space-y-4">{children.map((child) => <form key={child.id} onSubmit={(event) => void updateChild(event, child)} className={`rounded-xl border p-4 ${selectedId === child.id ? 'border-gold-500 bg-gold-100/60' : 'border-mist-dark bg-white'}`}><button type="button" onClick={() => setSelectedId(child.id)} className="mb-3 flex w-full items-center justify-between text-start"><span className="font-bold text-sidr-900">{child.display_name}</span><span className="text-xs text-ink-soft">{ar ? 'ملف' : 'Profile'}</span></button><div className="grid gap-3 sm:grid-cols-[1fr_8rem]"><input className="input-field" name="display_name" defaultValue={child.display_name} aria-label={ar ? 'اسم الطفل' : 'Child name'} required maxLength={200} /><input className="input-field" name="birth_year" defaultValue={child.birth_year} type="number" min={2000} max={new Date().getFullYear()} aria-label={ar ? 'سنة الميلاد' : 'Birth year'} required /></div><button className="btn-secondary mt-3 px-3 py-2 text-sm" disabled={busy}>{ar ? 'تحديث الملف' : 'Update profile'}</button></form>)}</div>}

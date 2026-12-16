@@ -3,8 +3,9 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { CONSENT_VERSION, OWNER_EMAIL, normalizeEmail, type Locale } from '@/lib/academy/domain'
+import { CONSENT_VERSION, normalizeEmail, type Locale } from '@/lib/academy/domain'
 import { browserSiteOrigin } from '@/lib/academy/site-url'
+import { Alert } from '@/components/ui/Alert'
 
 export function RegisterForm({ locale }: { locale: Locale }) {
   const ar = locale === 'ar'
@@ -58,22 +59,18 @@ export function RegisterForm({ locale }: { locale: Locale }) {
       setBusy(false)
       return
     }
-    const adminLookup = await supabase.from('academy_admins').select('id').eq('id', data.user.id).maybeSingle()
-    if (!adminLookup.data && cleanEmail === OWNER_EMAIL) {
-      await supabase.from('academy_admins').insert({ id: data.user.id })
-    }
     router.replace('/dashboard')
     router.refresh()
   }
 
   return <form onSubmit={handleSubmit} className="space-y-5">
     {process.env.NEXT_PUBLIC_ACADEMY_PREVIEW === 'true' && <p className="rounded-xl border border-gold-300 bg-gold-100 p-3 text-sm leading-6 text-gold-700">{ar ? 'بيئة معاينة خاصة: التسجيل الحقيقي مقيّد ببريد المالك.' : 'Private preview: real sign-up is limited to the owner email.'}</p>}
-    <div><label htmlFor="guardian-name" className="mb-1.5 block text-sm font-semibold text-sidr-900">{ar ? 'اسم وليّ الأمر' : 'Guardian name'}</label><input id="guardian-name" className="input-field" autoComplete="name" required maxLength={200} value={name} onChange={(event) => setName(event.target.value)} /></div>
-    <div><label htmlFor="guardian-email" className="mb-1.5 block text-sm font-semibold text-sidr-900">{ar ? 'البريد الإلكتروني' : 'Email address'}</label><input id="guardian-email" className="input-field" type="email" dir="ltr" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} /></div>
-    <div><label htmlFor="guardian-password" className="mb-1.5 block text-sm font-semibold text-sidr-900">{ar ? 'كلمة المرور (8 أحرف على الأقل)' : 'Password (at least 8 characters)'}</label><input id="guardian-password" className="input-field" type="password" dir="ltr" minLength={8} autoComplete="new-password" required value={password} onChange={(event) => setPassword(event.target.value)} /></div>
+    <div><label htmlFor="guardian-name" className="field-label">{ar ? 'اسم وليّ الأمر' : 'Guardian name'}</label><input id="guardian-name" className="input-field" autoComplete="name" required maxLength={200} value={name} onChange={(event) => setName(event.target.value)} /></div>
+    <div><label htmlFor="guardian-email" className="field-label">{ar ? 'البريد الإلكتروني' : 'Email address'}</label><input id="guardian-email" className="input-field" type="email" dir="ltr" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} /></div>
+    <div><label htmlFor="guardian-password" className="field-label">{ar ? 'كلمة المرور (8 أحرف على الأقل)' : 'Password (at least 8 characters)'}</label><input id="guardian-password" className="input-field" type="password" dir="ltr" minLength={8} autoComplete="new-password" required value={password} onChange={(event) => setPassword(event.target.value)} /></div>
     <label className="flex items-start gap-3 rounded-xl border border-mist-dark bg-parchment p-4 text-sm leading-6 text-ink-soft"><input type="checkbox" required checked={consent} onChange={(event) => setConsent(event.target.checked)} className="mt-1 accent-sidr-700" /><span>{ar ? 'أوافق على إنشاء حساب وليّ أمر واستخدام بيانات الأسرة لإدارة الملفات والمواعيد ونتائج الجلسات.' : 'I agree to create a guardian account and use family data to manage profiles, schedules and session outcomes.'}</span></label>
-    {error && <p role="alert" className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">{error}</p>}
-    {message && <p role="status" className="rounded-lg bg-sidr-50 px-3 py-2 text-sm leading-6 text-sidr-700">{message}</p>}
+    {error && <Alert tone="danger">{error}</Alert>}
+    {message && <Alert tone="success">{message}</Alert>}
     <button className="btn-primary w-full" disabled={busy || !consent} type="submit">{busy ? (ar ? 'جارٍ إنشاء الحساب…' : 'Creating account…') : (ar ? 'إنشاء حساب وليّ الأمر' : 'Create guardian account')}</button>
     <p className="text-center text-xs leading-5 text-ink-soft">{ar ? 'الأطفال لا ينشئون حسابات ولا يسجّلون الدخول بأنفسهم.' : 'Children do not create accounts or sign in independently.'}</p>
   </form>
