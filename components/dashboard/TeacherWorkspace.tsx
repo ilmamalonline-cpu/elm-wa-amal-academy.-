@@ -21,8 +21,10 @@ export function TeacherWorkspace({ locale }: { locale: Locale }) {
   const [error, setError] = useState('')
   const [now, setNow] = useState<number | null>(null)
 
-  const load = useCallback(async () => {
-    setLoading(true); setError('')
+  // `quiet` re-reads after a save without blanking the workspace: the teacher
+  // keeps their scroll position and the session they were filling in.
+  const load = useCallback(async (options?: { quiet?: boolean }) => {
+    if (!options?.quiet) setLoading(true); setError('')
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) { setLoading(false); return }
     const [{ data: teacherRow }, { data: rosterRows }, { data: lessonRows, error: lessonError }] = await Promise.all([
@@ -54,16 +56,20 @@ export function TeacherWorkspace({ locale }: { locale: Locale }) {
     setBusyId(lesson.id); setError(''); setNotice('')
     const { error: updateError } = await supabase.from('academy_individual_lessons').update({ outcome, follow_up_note: followUp }).eq('id', lesson.id).eq('teacher_id', teacher?.id ?? '')
     if (updateError) setError(ar ? 'تعذّر حفظ النتيجة. تأكد أن الجلسة ما زالت مجدولة.' : 'Could not save the outcome. Check that the session is still scheduled.')
-    else { setNotice(ar ? 'تم حفظ نتيجة الجلسة.' : 'Session outcome saved.'); await load() }
+    else { setNotice(ar ? 'تم حفظ نتيجة الجلسة.' : 'Session outcome saved.'); await load({ quiet: true }) }
     setBusyId('')
   }
 
-  if (loading) return <p className="py-16 text-center text-ink-soft">{ar ? 'جارٍ تحميل مساحة المعلم…' : 'Loading teacher workspace…'}</p>
+  if (loading) return <div className="space-y-6" role="status" aria-live="polite" aria-busy="true">
+    <span className="sr-only">{ar ? 'جارٍ تحميل مساحة المعلم…' : 'Loading teacher workspace…'}</span>
+    <div className="skeleton h-9 w-56" />
+    <div className="grid gap-6 lg:grid-cols-[.75fr_1.25fr]"><div className="skeleton h-64" /><div className="skeleton h-64" /></div>
+  </div>
   if (!teacher) return <div className="card mx-auto max-w-xl p-7"><h1 className="font-display text-2xl font-bold text-sidr-900">{ar ? 'حساب المعلم غير مفعّل' : 'Teacher account not active'}</h1><p className="mt-3 leading-7 text-ink-soft">{ar ? 'تواصل مع مسؤول الأكاديمية عبر القناة المعتادة لتفعيل الدعوة.' : 'Contact the academy administrator through your usual channel to activate an invitation.'}</p></div>
 
   const rosterById = new Map(roster.map((row) => [row.child_id, row.child_name]))
-  return <div className="space-y-8">
-    <section className="flex flex-wrap items-start justify-between gap-4"><div><p className="badge-gold">{ar ? 'مساحة المعلم' : 'Teacher workspace'}</p><h1 className="mt-3 font-display text-3xl font-bold text-sidr-900">{ar ? `أهلًا ${teacher.display_name}` : `Welcome, ${teacher.display_name}`}</h1><p className="mt-2 text-ink-soft">{ar ? 'اعرض الطلاب المسندين إليك وسجّل نتيجة الجلسة فقط.' : 'View assigned children and record session outcomes only.'}</p></div><div className="rounded-2xl border border-gold-300 bg-gold-100 px-4 py-3 text-sm text-gold-700"><span className="block font-bold">{ar ? 'معرّف الحساب' : 'Account ID'}</span><code className="mt-1 block max-w-xs break-all text-xs">{teacher.id}</code></div></section>
+  return <div className="space-y-8" aria-busy={Boolean(busyId)}>
+    <section className="flex flex-wrap items-start justify-between gap-4"><div><p className="badge-gold">{ar ? 'مساحة المعلم' : 'Teacher workspace'}</p><h1 className="mt-3 font-display text-3xl font-bold text-sidr-900">{ar ? `أهلًا ${teacher.display_name}` : `Welcome, ${teacher.display_name}`}</h1><p className="mt-2 text-ink-soft">{ar ? 'اعرض الطلاب المسندين إليك وسجّل نتيجة الجلسة فقط.' : 'View assigned children and record session outcomes only.'}</p></div><div className="rounded-2xl border border-gold-300 bg-gold-100 px-4 py-3 text-sm text-gold-700"><span className="block font-bold">{ar ? 'توقيت جدولك' : 'Your schedule time zone'}</span><span className="mt-1 block text-xs"><bdi dir="ltr">{teacher.time_zone}</bdi></span></div></section>
     {error && <Alert tone="danger">{error}</Alert>}{notice && <Alert tone="success">{notice}</Alert>}
     <section className="grid gap-6 lg:grid-cols-[.75fr_1.25fr]">
       <div className="card p-6"><h2 className="font-display text-xl font-bold text-sidr-900">{ar ? 'الأطفال المسندون' : 'Assigned children'}</h2><div className="mt-4 space-y-3">{roster.length ? roster.map((row) => <article key={row.child_id} className="rounded-xl border border-mist-dark bg-white p-4"><strong className="text-sidr-900">{row.child_name}</strong><p className="mt-1 text-sm text-ink-soft">{row.scheduled_lessons} {ar ? 'جلسة مجدولة' : 'scheduled sessions'}</p></article>) : <p className="rounded-xl bg-parchment p-4 text-sm text-ink-soft">{ar ? 'لا توجد إسنادات نشطة بعد.' : 'No active assignments yet.'}</p>}</div></div>

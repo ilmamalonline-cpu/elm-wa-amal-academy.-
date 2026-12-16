@@ -32,11 +32,13 @@ export function AdminWorkspace({ locale }: { locale: Locale }) {
   const [teacherId, setTeacherId] = useState('')
   const [subject, setSubject] = useState<'quran' | 'nur_al_bayan' | 'tajweed'>('quran')
   const [loginChildId, setLoginChildId] = useState('')
+  const [confirmTeacherId, setConfirmTeacherId] = useState('')
   const [startsAt, setStartsAt] = useState('')
   const [endsAt, setEndsAt] = useState('')
 
-  const load = useCallback(async () => {
-    setLoading(true); setError('')
+  // `quiet` re-reads after a save without blanking the administration screen.
+  const load = useCallback(async (options?: { quiet?: boolean }) => {
+    if (!options?.quiet) setLoading(true); setError('')
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) { setLoading(false); return }
     setUserId(user.id)
@@ -56,11 +58,14 @@ export function AdminWorkspace({ locale }: { locale: Locale }) {
     setLessons(lessonResult.data ?? [])
     setInvites(inviteResult.data ?? [])
     if (childResult.error || teacherResult.error || lessonResult.error) setError(ar ? 'تعذّر تحميل بعض بيانات الإدارة.' : 'Could not load some administration data.')
-    if (!childId && childResult.data?.[0]) setChildId(childResult.data[0].id)
-    if (!loginChildId && childResult.data?.[0]) setLoginChildId(childResult.data[0].id)
-    if (!teacherId && teacherResult.data?.[0]) setTeacherId(teacherResult.data[0].id)
+    // Functional updates keep the default selection without making the fetch
+    // depend on the selection it is about to set.
+    const firstChild = childResult.data?.[0]?.id ?? ''
+    const firstTeacher = teacherResult.data?.[0]?.id ?? ''
+    if (firstChild) { setChildId((current) => current || firstChild); setLoginChildId((current) => current || firstChild) }
+    if (firstTeacher) setTeacherId((current) => current || firstTeacher)
     setLoading(false)
-  }, [ar, childId, loginChildId, supabase, teacherId])
+  }, [ar, supabase])
 
   useEffect(() => { const timer = setTimeout(() => { void load() }, 0); return () => clearTimeout(timer) }, [load])
 
@@ -81,7 +86,7 @@ export function AdminWorkspace({ locale }: { locale: Locale }) {
       link.hash = new URLSearchParams({ token }).toString()
       setInviteLink(link.toString())
       setNotice(ar ? 'أُنشئت دعوة صالحة لأسبوع. انسخ الرابط ومرّره للمعلم بنفسك.' : 'A 7-day invitation was created. Copy and forward the link yourself.')
-      await load()
+      await load({ quiet: true })
     } catch {
       setError(ar ? 'تعذّر إنشاء الدعوة.' : 'Could not create the invitation.')
     }
@@ -93,7 +98,7 @@ export function AdminWorkspace({ locale }: { locale: Locale }) {
     const status = teacher.status === 'active' ? 'suspended' : 'active'
     const { error: updateError } = await supabase.from('academy_teachers').update({ status }).eq('id', teacher.id)
     if (updateError) setError(ar ? 'تعذّر تحديث حالة المعلم.' : 'Could not update teacher status.')
-    else { setNotice(ar ? 'تم تحديث حالة المعلم.' : 'Teacher status updated.'); await load() }
+    else { setNotice(ar ? 'تم تحديث حالة المعلم.' : 'Teacher status updated.'); await load({ quiet: true }) }
     setBusy(false)
   }
 
@@ -103,7 +108,7 @@ export function AdminWorkspace({ locale }: { locale: Locale }) {
     setBusy(true); setError(''); setNotice('')
     const { error: assignError } = await supabase.from('academy_teacher_assignments').upsert({ teacher_id: teacherId, child_id: childId, status: 'active' }, { onConflict: 'teacher_id,child_id' })
     if (assignError) setError(ar ? 'تعذّر إسناد الطفل. اختر معلمًا نشطًا.' : 'Could not assign the child. Choose an active teacher.')
-    else { setNotice(ar ? 'تم إسناد المعلم.' : 'Teacher assigned.'); await load() }
+    else { setNotice(ar ? 'تم إسناد المعلم.' : 'Teacher assigned.'); await load({ quiet: true }) }
     setBusy(false)
   }
 
@@ -130,11 +135,16 @@ export function AdminWorkspace({ locale }: { locale: Locale }) {
     setBusy(true); setError(''); setNotice('')
     const { error: insertError } = await supabase.from('academy_individual_lessons').insert({ teacher_id: teacherId, child_id: childId, subject, starts_at: startsAtIso, ends_at: endsAtIso, time_zone: teacher.time_zone, status: 'scheduled', outcome: null, follow_up_note: '' })
     if (insertError) setError(ar ? 'تعذّر جدولة الجلسة. تأكد من وجود إسناد نشط.' : 'Could not schedule the session. Make sure the assignment is active.')
-    else { setNotice(ar ? 'تمت جدولة الجلسة.' : 'Session scheduled.'); await load() }
+    else { setNotice(ar ? 'تمت جدولة الجلسة.' : 'Session scheduled.'); await load({ quiet: true }) }
     setBusy(false)
   }
 
-  if (loading) return <p className="py-16 text-center text-ink-soft">{ar ? 'جارٍ تحميل لوحة الإدارة…' : 'Loading administration…'}</p>
+  if (loading) return <div className="space-y-6" role="status" aria-live="polite" aria-busy="true">
+    <span className="sr-only">{ar ? 'جارٍ تحميل لوحة الإدارة…' : 'Loading administration…'}</span>
+    <div className="skeleton h-9 w-64" />
+    <div className="grid gap-4 sm:grid-cols-3"><div className="skeleton h-24" /><div className="skeleton h-24" /><div className="skeleton h-24" /></div>
+    <div className="grid gap-6 lg:grid-cols-2"><div className="skeleton h-72" /><div className="skeleton h-72" /></div>
+  </div>
   if (!admin) return <div className="card mx-auto max-w-xl p-7"><h1 className="font-display text-2xl font-bold text-sidr-900">{ar ? 'هذه المساحة للإدارة فقط' : 'Administration only'}</h1><p className="mt-3 leading-7 text-ink-soft">{ar ? 'ليس لهذا الحساب صلاحية إدارة الأكاديمية.' : 'This account does not have academy administration access.'}</p></div>
 
   const activeTeachers = teachers.filter((teacher) => teacher.status === 'active').length
@@ -142,7 +152,7 @@ export function AdminWorkspace({ locale }: { locale: Locale }) {
   const childNames = new Map(children.map((child) => [child.id, child.display_name]))
   const teacherNames = new Map(teachers.map((teacher) => [teacher.id, teacher.display_name]))
 
-  return <div className="space-y-8">
+  return <div className="space-y-8" aria-busy={busy}>
     <section className="flex flex-wrap items-start justify-between gap-4"><div><p className="badge-gold">{ar ? 'لوحة الإدارة' : 'Administration'}</p><h1 className="mt-3 font-display text-3xl font-bold text-sidr-900">{ar ? 'إدارة الأكاديمية' : 'Academy operations'}</h1><p className="mt-2 text-ink-soft">{ar ? 'إدارة ملفات الأسرة والمعلمين والمواعيد، من دون إدارة مواد الدروس.' : 'Manage family profiles, teachers and schedules without managing lesson materials.'}</p></div><div className="rounded-2xl border border-gold-300 bg-gold-100 px-4 py-3 text-sm font-bold text-gold-700">{ar ? 'لا تحصيل مالي حقيقي' : 'No real payments collected'}</div></section>
     {error && <Alert tone="danger">{error}</Alert>}{notice && <Alert tone="success">{notice}</Alert>}
     <section className="grid gap-4 sm:grid-cols-3"><div className="card p-5"><p className="text-sm text-ink-soft">{ar ? 'ملفات الأطفال' : 'Child profiles'}</p><strong className="mt-2 block text-3xl text-sidr-900">{children.length}</strong></div><div className="card p-5"><p className="text-sm text-ink-soft">{ar ? 'المعلمون النشطون' : 'Active teachers'}</p><strong className="mt-2 block text-3xl text-sidr-900">{activeTeachers}</strong></div><div className="card p-5"><p className="text-sm text-ink-soft">{ar ? 'دعوات معلّقَة' : 'Pending invitations'}</p><strong className="mt-2 block text-3xl text-sidr-900">{pendingInvites}</strong></div></section>
@@ -152,7 +162,12 @@ export function AdminWorkspace({ locale }: { locale: Locale }) {
         <div className="mt-5 space-y-2">{invites.slice(0, 6).map((invite) => <div key={invite.id} className="flex flex-wrap justify-between gap-2 rounded-lg bg-parchment px-3 py-2 text-sm"><span>{invite.display_name} · <bdi dir="ltr">{invite.invited_email}</bdi></span><span className="text-ink-soft">{invite.accepted_at ? (ar ? 'مقبولة' : 'Accepted') : new Date(invite.expires_at) > new Date() ? (ar ? 'بانتظار الاستخدام' : 'Pending') : (ar ? 'منتهية' : 'Expired')}</span></div>)}</div>
       </div>
 
-      <div className="card p-6"><h2 className="font-display text-xl font-bold text-sidr-900">{ar ? 'المعلمون' : 'Teachers'}</h2><div className="mt-4 space-y-3">{teachers.length ? teachers.map((teacher) => <article key={teacher.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-mist-dark p-4"><div><strong className="text-sidr-900">{teacher.display_name}</strong><p className="mt-1 text-xs text-ink-soft"><bdi dir="ltr">{teacher.time_zone}</bdi> · <code className="break-all">{teacher.id}</code></p></div><button type="button" className={teacher.status === 'active' ? 'btn-secondary px-3 py-2 text-sm' : 'btn-primary px-3 py-2 text-sm'} disabled={busy} onClick={() => void toggleTeacher(teacher)}>{teacher.status === 'active' ? (ar ? 'تعليق الحساب' : 'Suspend') : (ar ? 'تفعيل الحساب' : 'Activate')}</button></article>) : <p className="rounded-xl bg-parchment p-4 text-sm text-ink-soft">{ar ? 'ستظهر حسابات المعلمين بعد قبول دعوتهم.' : 'Teacher accounts appear after they accept an invitation.'}</p>}</div></div>
+      <div className="card p-6"><h2 className="font-display text-xl font-bold text-sidr-900">{ar ? 'المعلمون' : 'Teachers'}</h2><div className="mt-4 space-y-3">{teachers.length ? teachers.map((teacher) => <article key={teacher.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-mist-dark p-4"><div><strong className="text-sidr-900">{teacher.display_name}</strong><p className="mt-1 text-xs text-ink-soft"><bdi dir="ltr">{teacher.time_zone}</bdi> · {teacher.status === 'active' ? (ar ? 'نشط' : 'Active') : (ar ? 'موقوف' : 'Suspended')}</p></div><div className="flex flex-wrap items-center gap-2">
+              {confirmTeacherId === teacher.id ? <>
+                <button type="button" className="btn-primary px-3 py-2 text-sm" disabled={busy} onClick={() => { setConfirmTeacherId(''); void toggleTeacher(teacher) }}>{ar ? 'تأكيد التعليق' : 'Confirm suspension'}</button>
+                <button type="button" className="btn-secondary px-3 py-2 text-sm" disabled={busy} onClick={() => setConfirmTeacherId('')}>{ar ? 'إلغاء' : 'Cancel'}</button>
+              </> : <button type="button" className={teacher.status === 'active' ? 'btn-secondary px-3 py-2 text-sm' : 'btn-primary px-3 py-2 text-sm'} disabled={busy} onClick={() => { if (teacher.status === 'active') { setConfirmTeacherId(teacher.id); return } void toggleTeacher(teacher) }}>{teacher.status === 'active' ? (ar ? 'تعليق الحساب' : 'Suspend') : (ar ? 'تفعيل الحساب' : 'Activate')}</button>}
+            </div></article>) : <p className="rounded-xl bg-parchment p-4 text-sm text-ink-soft">{ar ? 'ستظهر حسابات المعلمين بعد قبول دعوتهم.' : 'Teacher accounts appear after they accept an invitation.'}</p>}</div></div>
     </section>
 
     <section className="grid gap-6 lg:grid-cols-2">

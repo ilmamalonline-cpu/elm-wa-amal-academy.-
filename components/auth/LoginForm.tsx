@@ -32,6 +32,6 @@ export function LoginForm({ locale }: { locale: Locale }) {
     <div><label htmlFor="login-email" className="field-label">{ar ? 'البريد الإلكتروني' : 'Email address'}</label><input id="login-email" className="input-field" type="email" dir="ltr" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} /></div>
     <div><label htmlFor="login-password" className="field-label">{ar ? 'كلمة المرور' : 'Password'}</label><input id="login-password" className="input-field" type="password" dir="ltr" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} /></div>
     {error && <Alert tone="danger">{error}</Alert>}
-    <button className="btn-primary w-full" disabled={busy} type="submit">{busy ? (ar ? 'جارٍ الدخول…' : 'Signing in…') : (ar ? 'دخول' : 'Sign in')}</button>
+    <button className="btn-primary w-full" aria-busy={busy} disabled={busy} type="submit">{busy ? (ar ? 'جارٍ الدخول…' : 'Signing in…') : (ar ? 'دخول' : 'Sign in')}</button>
   </form>
 }

@@ -33,6 +33,7 @@ Nothing here is inferred: each row is a command that was run and its output.
 | Rendering, phone | `/` at 390×844 | header on one row, no wrap, CTA visible |
 | Rendering, desktop | `/` at 1280×900 | brand, nav, actions balanced |
 | Rendering, phone | `/login` at 390×844 | unchanged from before (pixel comparison by eye) |
+| Rendering, phone | `/student-login` at 390×900 | format hint sits under the username field, right-aligned in RTL |
 
 ## What could not be executed, and why
 
@@ -55,6 +56,9 @@ What that means for the changes that touch those screens:
 | Metadata and `noindex` on portals | High — verified by curl on the same route files |
 | Guardian workspace save behaviour | **Medium** — the diff is small and mechanical (a `quiet` flag on the refresh, functional `setSelectedId`), it type-checks and builds, but nobody has clicked "Save" with a live session. This is the first thing to click through on the preview deploy |
 | Guardian skeleton and `aria-busy` | **Medium** — same reason; the loading branch is not reachable without a session |
+| Teacher and admin quiet refresh, skeletons | **Medium** — same reason; mechanical change, type-checks and builds, not clicked with a live session |
+| Teacher suspension confirmation | **Medium** — the state machine is local and simple, but the click path was not run |
+| Student hint `aria-describedby` | High — visible on the rendered page, asserted by a test |
 | Removal of the client admin bootstrap | High — `owner-bootstrap.test.mjs` exercises the server path that replaces it, including the two failure directions |
 
 ## Regression risk

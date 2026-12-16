@@ -27,20 +27,20 @@ or an external dependency, not more engineering.
 
 | # | Item | Why | Dependency |
 | --- | --- | --- | --- |
-| P2-1 | Teacher and admin workspaces: same non-blanking save pattern | Same defect as P1-6, less traffic | Engineering |
+| P2-1 | Teacher and admin workspaces: same non-blanking save pattern | Same defect as P1-6, less traffic | None — **done** |
 | P2-2 | Shared rate limiter (database or Redis) | Per-instance limiting is not a limit on serverless | Engineering + a store |
 | P2-3 | Audit trail for admin actions | Nobody can answer "who suspended this teacher" | Engineering + migration |
 | P2-4 | SMTP sender | Unblocks confirmation mail, guardian reset, teacher invites by mail | **Owner**: a sending domain or a provider account |
 | P2-5 | CI on push: tests, lint, types, build | Cheap, prevents P0-2 from recurring | Engineering + repo settings |
 | P2-6 | Programme pages for the three subjects | Discovery; needs real copy from the academy, not invented | **Owner's content** |
-| P2-7 | Accessibility sweep: `aria-live`, `aria-busy`, skip links (started here) | Partly done; the rest is mechanical | Engineering |
+| P2-7 | Accessibility sweep: `aria-live`, `aria-busy`, skip links | Done for the surfaces touched here (skip links, announced feedback, busy states, described hint). A full audit of the portals is still open | Engineering |
 
 ## P3 — optional
 
 | # | Item |
 | --- | --- |
-| P3-1 | Replace raw UUIDs with a human identifier or nothing |
-| P3-2 | Confirm-before-suspend on teacher accounts |
+| P3-1 | Replace raw UUIDs with a human identifier or nothing — **done** |
+| P3-2 | Confirm-before-suspend on teacher accounts — **done** |
 | P3-3 | Regroup the three "child" selects on the admin screen |
 | P3-4 | Analytics and UTM handling (see deliverable 19) — depends on P1-7 |
 | P3-5 | Design Hillclimb rounds, once the owner approves external review |

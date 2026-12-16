@@ -16,16 +16,16 @@ before/after index and the hillclimb preparation.
 
 | Area | What changed |
 | --- | --- |
-| Quality gate | The stale test that made the suite red is fixed; 66/66 pass, including 7 new source-level boundary tests |
+| Quality gate | The stale test that made the suite red is fixed; 70/70 pass, including 11 new source-level boundary tests |
 | Public page | Header rebuilt for 390px; false claims removed; subjects described; desktop in-page nav; honest footer |
 | Privacy | The owner's address and the administrator bootstrap no longer reach the browser |
 | Performance | Public pages no longer wait on a Supabase session call in middleware |
 | Resilience | Route error boundary, dashboard loading skeleton, guardian workspace skeleton |
-| Save behaviour | Guardian workspace saves no longer blank the page |
+| Save behaviour | Guardian, teacher and admin saves no longer blank the page; all three show a skeleton on first load |
 | SEO | `metadataBase`, per-page titles, `robots.txt`, `sitemap.xml`, `noindex` on all ten private routes |
 | Design system | Status surface tokens, `.alert*`, `.field-label`, `.field-hint`, `.skeleton`, `.skip-link`; one `Alert` component replacing eleven hand-rolled messages |
-| Accessibility | Skip links, main landmarks, announced feedback, `aria-busy` on the loading state |
-| Cleanup | Dead booking/Zoom dictionary removed (142 lines) |
+| Accessibility | Skip links, main landmarks, announced feedback, `aria-busy` on loading and on submit, the student format hint described by its field |
+| Cleanup | Dead booking/Zoom dictionary removed (142 lines); raw UUIDs no longer shown to teachers or admins; suspending a teacher now asks once |
 
 59 files changed, 960 insertions, 338 deletions, plus seven before and seven
 after screenshots.

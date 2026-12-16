@@ -80,3 +80,38 @@ test('feedback goes through one component', () => {
     assert.match(read(rel), /<Alert tone="danger">/, `${rel} should use the shared alert`)
   }
 })
+
+test('a save never blanks a workspace', () => {
+  // The pattern: the initial read shows the skeleton, every later read is
+  // quiet. Regression here is felt as the page flashing on every save.
+  for (const rel of ['components/dashboard/GuardianWorkspace.tsx', 'components/dashboard/TeacherWorkspace.tsx', 'components/dashboard/AdminWorkspace.tsx']) {
+    const source = read(rel)
+    assert.match(source, /options\?: \{ quiet\?: boolean \}/, `${rel} must accept a quiet refresh`)
+    assert.match(source, /await load\(\{ quiet: true \}\)/, `${rel} must refresh quietly after a save`)
+    assert.match(source, /void load\(\) \}/, `${rel} must still do a loud first load`)
+  }
+})
+
+test('no account identifier is shown as a label to a person', () => {
+  const teacher = read('components/dashboard/TeacherWorkspace.tsx')
+  const admin = read('components/dashboard/AdminWorkspace.tsx')
+  assert.doesNotMatch(teacher, /'Account ID'/)
+  // React keys and query filters may use the id; a rendered <code> block may not.
+  assert.doesNotMatch(teacher, /<code[^>]*>\{[^}]*\.id\}/)
+  assert.doesNotMatch(admin, /<code[^>]*>\{[^}]*\.id\}/)
+  // and what replaced it is real data
+  assert.match(teacher, /teacher\.time_zone/)
+})
+
+test('suspending a teacher asks once, in place', () => {
+  const admin = read('components/dashboard/AdminWorkspace.tsx')
+  assert.match(admin, /confirmTeacherId/)
+  assert.match(admin, /Confirm suspension/)
+  assert.match(admin, /تأكيد التعليق/)
+})
+
+test('the student username format hint is programmatically tied to its field', () => {
+  const form = read('components/auth/StudentLoginForm.tsx')
+  assert.match(form, /aria-describedby="student-username-hint"/)
+  assert.match(form, /id="student-username-hint"/)
+})

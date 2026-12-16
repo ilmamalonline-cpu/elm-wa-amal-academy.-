@@ -54,6 +54,7 @@ export function StudentLoginForm({ locale }: { locale: Locale }) {
         type="text"
         dir="ltr"
         autoComplete="username"
+        aria-describedby="student-username-hint"
         autoCapitalize="none"
         autoCorrect="off"
         spellCheck={false}
@@ -61,7 +62,7 @@ export function StudentLoginForm({ locale }: { locale: Locale }) {
         value={username}
         onChange={(event) => setUsername(event.target.value)}
       />
-      <p className="mt-1.5 text-xs text-ink-soft">{ar ? 'أحرف إنجليزية وأرقام ونقطة أو شرطة، من ٤ إلى ٢٤ حرفًا.' : 'Letters, numbers, dot or dash, 4 to 24 characters.'}</p>
+      <p id="student-username-hint" className="field-hint">{ar ? 'أحرف إنجليزية وأرقام ونقطة أو شرطة، من ٤ إلى ٢٤ حرفًا.' : 'Letters, numbers, dot or dash, 4 to 24 characters.'}</p>
     </div>
     <div>
       <label htmlFor="student-password" className="field-label">{ar ? 'كلمة المرور' : 'Password'}</label>
@@ -77,7 +78,7 @@ export function StudentLoginForm({ locale }: { locale: Locale }) {
       />
     </div>
     {error && <Alert tone="danger">{error}</Alert>}
-    <button className="btn-primary w-full" disabled={busy} type="submit">
+    <button className="btn-primary w-full" disabled={busy} aria-busy={busy} type="submit">
       {busy ? (ar ? 'جارٍ الدخول…' : 'Signing in…') : (ar ? 'دخول' : 'Sign in')}
     </button>
   </form>

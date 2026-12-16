@@ -13,23 +13,25 @@
 
 | # | Issue | Where it is tracked |
 | --- | --- | --- |
-| O5 | Teacher and admin workspaces still blank the page on save | P2-1 |
-| O6 | Rate limiting is per server instance, not global | P2-2 |
-| O7 | No audit trail for admin actions | P2-3 |
-| O8 | No CI: tests, lint, types and build run only by hand | P2-5 |
-| O9 | Raw UUIDs shown as user-facing identifiers in teacher/admin | P3-1 |
-| O10 | Suspending a teacher has no confirmation and no undo | P3-2 |
-| O11 | No analytics or UTM handling | Deliverable 19, blocked on O-decisions |
+| O5 | Rate limiting is per server instance, not global | P2-2 |
+| O6 | No audit trail for admin actions | P2-3 |
+| O7 | No CI: tests, lint, types and build run only by hand | P2-5 |
+| O8 | No analytics or UTM handling | Deliverable 19, blocked on O-decisions |
 
 ## Must be checked on a preview deploy before merge
 
-These two changes touch a real user journey and were **not** exercised with a
+These three changes touch a real user journey and were **not** exercised with a
 live session (see the functional testing report):
 
-1. **Guardian save behaviour.** Sign in as a guardian, select a child, save the
-   weekly goal, and confirm: the page does not return to the skeleton, the
-   selected child stays selected, and the confirmation message appears.
-2. **Profile completion routing.** With an account that has no guardian row,
+1. **Save behaviour, all three workspaces.** As a guardian: select a child, save
+   the weekly goal, confirm the page does not return to the skeleton, the child
+   stays selected and the confirmation appears. As a teacher: record an outcome
+   and confirm the session list keeps its place. As an admin: create an
+   invitation, assign a teacher, schedule a session, and confirm the counts and
+   lists refresh without the screen collapsing.
+2. **Teacher suspension.** Click "تعليق الحساب": it must ask for confirmation in
+   place, and only the second click may suspend.
+3. **Profile completion routing.** With an account that has no guardian row,
    complete the profile and confirm it lands on `/dashboard` and resolves to the
    right portal for that account.
 

@@ -71,7 +71,7 @@ export function RegisterForm({ locale }: { locale: Locale }) {
     <label className="flex items-start gap-3 rounded-xl border border-mist-dark bg-parchment p-4 text-sm leading-6 text-ink-soft"><input type="checkbox" required checked={consent} onChange={(event) => setConsent(event.target.checked)} className="mt-1 accent-sidr-700" /><span>{ar ? 'أوافق على إنشاء حساب وليّ أمر واستخدام بيانات الأسرة لإدارة الملفات والمواعيد ونتائج الجلسات.' : 'I agree to create a guardian account and use family data to manage profiles, schedules and session outcomes.'}</span></label>
     {error && <Alert tone="danger">{error}</Alert>}
     {message && <Alert tone="success">{message}</Alert>}
-    <button className="btn-primary w-full" disabled={busy || !consent} type="submit">{busy ? (ar ? 'جارٍ إنشاء الحساب…' : 'Creating account…') : (ar ? 'إنشاء حساب وليّ الأمر' : 'Create guardian account')}</button>
+    <button className="btn-primary w-full" aria-busy={busy} disabled={busy || !consent} type="submit">{busy ? (ar ? 'جارٍ إنشاء الحساب…' : 'Creating account…') : (ar ? 'إنشاء حساب وليّ الأمر' : 'Create guardian account')}</button>
     <p className="text-center text-xs leading-5 text-ink-soft">{ar ? 'الأطفال لا ينشئون حسابات ولا يسجّلون الدخول بأنفسهم.' : 'Children do not create accounts or sign in independently.'}</p>
   </form>
 }

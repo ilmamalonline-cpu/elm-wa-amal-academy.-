@@ -4,7 +4,7 @@ All commands run in the project root on 2026-12-16.
 
 | Gate | Command | Before this branch | After |
 | --- | --- | --- | --- |
-| Unit / source tests | `npm test` | 59 tests, **58 pass, 1 fail** | **66 tests, 66 pass, 0 fail** |
+| Unit / source tests | `npm test` | 59 tests, **58 pass, 1 fail** | **70 tests, 70 pass, 0 fail** |
 | Lint | `npx eslint .` | clean | clean |
 | Types | `npx tsc --noEmit` | clean | clean |
 | Production build | `npm run build` | success, 22 routes | success, **24 routes** (`/robots.txt` and `/sitemap.xml` are now static) |
@@ -26,7 +26,7 @@ policy guards).
 
 ## What the new tests cover
 
-`tests/platform-boundaries.test.mjs` (7 tests) makes the structural rules of
+`tests/platform-boundaries.test.mjs` (11 tests) makes the structural rules of
 this branch executable:
 
 - no Client Component imports the server-only owner module or contains the
@@ -39,7 +39,13 @@ this branch executable:
   declare `noindex, nofollow`;
 - `error.tsx`, `dashboard/loading.tsx` and `not-found.tsx` exist;
 - the dead dictionary is gone;
-- the three workspaces use the shared `Alert`.
+- the three workspaces use the shared `Alert`;
+- all three workspaces refresh quietly after a save and still do a loud first
+  load;
+- no `<code>` block renders an account id, and the teacher header shows real
+  data instead;
+- suspending a teacher requires the in-place confirmation;
+- the student username hint is tied to its field with `aria-describedby`.
 
 These are source-level assertions, matching the convention the project already
 uses (`owner-bootstrap.test.mjs`, `academy-domain.test.mjs`), because the
