@@ -15,7 +15,7 @@
 | --- | --- | --- |
 | O5 | Rate limiting is per server instance, not global | P2-2 |
 | O6 | No audit trail for admin actions | P2-3 |
-| O7 | No CI: tests, lint, types and build run only by hand | P2-5 |
+| O7 | CI workflow is written but has never run: it needs the branch pushed | P2-5 |
 | O8 | No analytics or UTM handling | Deliverable 19, blocked on O-decisions |
 
 ## Must be checked on a preview deploy before merge

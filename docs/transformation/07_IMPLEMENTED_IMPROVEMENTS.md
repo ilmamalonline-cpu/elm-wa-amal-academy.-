@@ -32,6 +32,7 @@ Every item below is in the branch, built, and covered by the test run in
 | 25 | Raw UUIDs removed from what a person sees (teacher header now shows the schedule time zone; teacher rows show status) | `TeacherWorkspace.tsx`, `AdminWorkspace.tsx` | A UUID is not an identifier a teacher or an admin can use | Test asserts no `<code>` block renders an id |
 | 26 | Suspending a teacher asks once, in place (confirm / cancel) | `AdminWorkspace.tsx` | One tap removed a teacher's access with no undo | Test |
 | 27 | Student username format hint programmatically tied to its field; `aria-busy` on the three auth submit buttons | `StudentLoginForm.tsx`, `LoginForm.tsx`, `RegisterForm.tsx` | The hint was visible but invisible to a screen reader | Test + rendered page |
+| 28 | CI workflow: tests, lint, types, build on every push | `.github/workflows/ci.yml` | A red suite went unnoticed for eight days | `npm run build` without any environment values succeeds, so the workflow needs no secrets. **Not yet observed running** — that needs the branch pushed |
 
 ## What was not implemented, and why
 

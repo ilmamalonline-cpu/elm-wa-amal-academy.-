@@ -11,7 +11,7 @@ full-page capture. Files are in `docs/transformation/evidence/`.
 | Landing, desktop | `before/home-1280.png` | `after/home-1280.png` | In-page nav fills the empty middle; the hero and the steps panel are unchanged. |
 | Login, phone | `before/login-390.png` | `after/login-390.png` | Deliberately identical: the `field-label` refactor must not move a pixel. |
 | Register, phone | `before/register-390.png` | `after/register-390.png` | Same markup, shared label class. |
-| Student login, phone | `before/student-login-390.png` | `after/student-login-390.png` | Unchanged. |
+| Student login, phone | `before/student-login-390.png` | `after/student-login-390.png` (390×900) | Unchanged apart from the format hint, which is now tied to the field for screen readers. |
 | Not found | `before/404-390.png` | `after/404-390.png` | Unchanged. |
 
 ## What is not shown, and why

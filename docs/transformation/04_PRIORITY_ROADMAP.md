@@ -31,7 +31,7 @@ or an external dependency, not more engineering.
 | P2-2 | Shared rate limiter (database or Redis) | Per-instance limiting is not a limit on serverless | Engineering + a store |
 | P2-3 | Audit trail for admin actions | Nobody can answer "who suspended this teacher" | Engineering + migration |
 | P2-4 | SMTP sender | Unblocks confirmation mail, guardian reset, teacher invites by mail | **Owner**: a sending domain or a provider account |
-| P2-5 | CI on push: tests, lint, types, build | Cheap, prevents P0-2 from recurring | Engineering + repo settings |
+| P2-5 | CI on push: tests, lint, types, build | Cheap, prevents P0-2 from recurring | Workflow written (`.github/workflows/ci.yml`); **unverified until it runs on GitHub**, which needs the branch pushed |
 | P2-6 | Programme pages for the three subjects | Discovery; needs real copy from the academy, not invented | **Owner's content** |
 | P2-7 | Accessibility sweep: `aria-live`, `aria-busy`, skip links | Done for the surfaces touched here (skip links, announced feedback, busy states, described hint). A full audit of the portals is still open | Engineering |
 

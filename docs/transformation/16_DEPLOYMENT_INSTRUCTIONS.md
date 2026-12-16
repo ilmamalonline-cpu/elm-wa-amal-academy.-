@@ -41,6 +41,13 @@ be blocked as-is. Before deploying, either:
 Check the deployment state, not the alias: a blocked build serves the old
 bundle and looks healthy.
 
+## 3b. CI
+
+`.github/workflows/ci.yml` runs `npm ci`, `npm test`, `npm run lint`,
+`npx tsc --noEmit` and `npm run build` on every push and pull request. It needs
+no secrets (the build does not contact Supabase). It has not been observed
+running yet: that requires the branch to be pushed, which is the owner's call.
+
 ## 4. After the deploy, click these in order
 
 1. `/` at phone width: header on one row, subjects section, no false claims.
@@ -49,9 +56,13 @@ bundle and looks healthy.
 3. `/login`: `noindex, nofollow` in the head.
 4. Guardian sign-in → select a child → save the weekly goal: the page must not
    return to the skeleton and the child must stay selected.
-5. Guardian profile completion (an account with no guardian row) → must land on
+5. Teacher workspace: record a session outcome, confirm the list keeps its
+   place. Admin workspace: create an invitation, assign a teacher, schedule a
+   session, and confirm the counts refresh without the screen collapsing.
+   Suspend a teacher: it must ask once before it acts.
+6. Guardian profile completion (an account with no guardian row) → must land on
    `/dashboard` and resolve to the right portal.
-6. Trigger one error on purpose (a bad child id in the URL is enough) and
+7. Trigger one error on purpose (a bad child id in the URL is enough) and
    confirm the new error screen appears instead of the framework default.
 
 ## 5. What this branch does not change
