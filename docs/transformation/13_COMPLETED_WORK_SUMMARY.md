@@ -26,6 +26,8 @@ before/after index and the hillclimb preparation.
 | Design system | Status surface tokens, `.alert*`, `.field-label`, `.field-hint`, `.skeleton`, `.skip-link`; one `Alert` component replacing eleven hand-rolled messages |
 | Accessibility | Skip links, main landmarks, announced feedback, `aria-busy` on loading and on submit, the student format hint described by its field |
 | Cleanup | Dead booking/Zoom dictionary removed (142 lines); raw UUIDs no longer shown to teachers or admins; suspending a teacher now asks once |
+| Identity | The owner's approved slogan and promise on the page, the metadata and the OpenGraph tags: a comprehensive academy with Tajweed as its main programme |
+| Contact | WhatsApp channel published in four places from one constant, verified before publishing |
 
 59 files changed, 960 insertions, 338 deletions, plus seven before and seven
 after screenshots.

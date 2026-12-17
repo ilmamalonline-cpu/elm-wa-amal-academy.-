@@ -10,8 +10,9 @@ Ordered by value per unit of effort. Each one says what it needs.
    30 minutes). Listed in `14_OUTSTANDING_ISSUES.md`.
 3. **Wire SMTP** (owner + engineering). Until then, every flow that depends on
    email is theoretical, including guardian password reset.
-4. **Decide the contact channel** (owner). Then add it in two places: under the
-   hero and in the footer. One channel, answered.
+4. **Answer the WhatsApp channel.** It is now published in four places; an
+   unanswered number costs more trust than none, so this is the follow-through
+   that matters.
 
 ## Next month
 

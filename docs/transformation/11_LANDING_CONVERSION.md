@@ -10,13 +10,23 @@
 | In-page nav on desktop (`المواد`, `كيف تبدأ`) | Gives a not-ready visitor a path that is not "register" |
 | Footer states what the academy teaches instead of a payment disclaimer | Same space, useful information |
 
+## The contact channel is now live
+
+The owner chose WhatsApp and supplied the link and number on 2026-12-17:
+`https://wa.link/lhspfv`, +20 112 181 2422. Before publishing it, the link was
+checked: it returns a 301 to `api.whatsapp.com/send?phone=201121812422` with the
+academy's Arabic greeting pre-filled, which confirms both the destination and
+the number.
+
+It appears in four places, all reading one constant (`lib/academy/contact.ts`):
+under the hero buttons, in the footer, on the register page (for a user whose
+confirmation email never arrives — there is still no SMTP), and on the login
+page (for a guardian who cannot get in).
+
 ## What the page still needs, in order
 
-1. **A second action for someone who is not ready.** The single largest
-   conversion lever available. Recommended: one contact channel (WhatsApp is
-   the natural one for Gulf families) placed under the hero and in the footer.
-   **Needs the owner's decision**: which number, and who answers it. A number
-   that goes unanswered costs more trust than no number.
+1. **A reply behind that channel.** The link is only as good as the answer. This
+   is an operational commitment, not a page change.
 2. **One proof element that is true.** Not a testimonial and not a count. The
    cheapest honest options: the teacher roster once teachers exist (the database
    already models it), or a short "how a first week works" paragraph written by

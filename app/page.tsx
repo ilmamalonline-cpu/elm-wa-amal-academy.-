@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { getLocale } from '@/lib/i18n/server'
 import { LanguageToggle } from '@/components/layout/LanguageToggle'
 import { SoundWaveMark } from '@/components/ui/SoundWaveMark'
+import { ACADEMY_WHATSAPP_DISPLAY, ACADEMY_WHATSAPP_URL } from '@/lib/academy/contact'
 
 export default async function HomePage() {
   const locale = await getLocale()
@@ -17,16 +18,16 @@ export default async function HomePage() {
         ['Clear, private follow-up', 'General learning goals, session schedules and outcomes, protected by family-level access controls.'],
         ['Materials stay in Zoom', 'Quran, Tajweed and Nur al-Bayan material stays in Zoom; the platform does not import or store lessons.'],
       ]
-  const subjects = ar
+  const subjects: Array<[string, string, boolean]> = ar
     ? [
-        ['القرآن الكريم', 'حفظ وتلاوة ومراجعة، بخطة أسبوعية يتفق عليها وليّ الأمر مع المعلم.'],
-        ['التجويد', 'أحكام التلاوة ومخارج الحروف، مع تصحيح فردي داخل الجلسة.'],
-        ['نور البيان', 'تأسيس القراءة الصحيحة للحروف والكلمات قبل الانتقال إلى التلاوة.'],
+        ['التجويد', 'برنامجنا الرئيسي: أحكام التلاوة ومخارج الحروف، مع تصحيح فردي داخل الجلسة.', true],
+        ['القرآن الكريم', 'حفظ وتلاوة ومراجعة، بخطة أسبوعية يتفق عليها وليّ الأمر مع المعلم.', false],
+        ['نور البيان', 'تأسيس القراءة الصحيحة للحروف والكلمات قبل الانتقال إلى التلاوة.', false],
       ]
     : [
-        ['Quran', 'Memorisation, recitation and revision on a weekly plan the guardian agrees with the teacher.'],
-        ['Tajweed', 'Recitation rules and articulation points, corrected one to one in the session.'],
-        ['Nur al-Bayan', 'Building correct letter and word reading before moving on to recitation.'],
+        ['Tajweed', 'Our main programme: recitation rules and articulation points, corrected one to one in the session.', true],
+        ['Quran', 'Memorisation, recitation and revision on a weekly plan the guardian agrees with the teacher.', false],
+        ['Nur al-Bayan', 'Building correct letter and word reading before moving on to recitation.', false],
       ]
   return (
     <main className="min-h-screen bg-parchment">
@@ -36,7 +37,7 @@ export default async function HomePage() {
           <span className="shrink-0 rounded-xl bg-sidr-50 p-2 text-sidr-700"><SoundWaveMark className="h-7 w-7 sm:h-8 sm:w-8" /></span>
           <span className="min-w-0">
             <span className="block whitespace-nowrap font-display text-lg font-bold leading-tight text-sidr-900 sm:text-xl">{ar ? 'أكاديمية علم وعمل' : 'Elm wa Amal Academy'}</span>
-            <span className="hidden text-xs text-ink-soft sm:block">{ar ? 'Elm wa Amal Academy' : 'أكاديمية علم وعمل'}</span>
+            <span className="hidden text-xs text-ink-soft sm:block">{ar ? 'لتعليم القرآن الكريم' : 'Quran learning academy'}</span>
           </span>
         </Link>
         <nav aria-label={ar ? 'أقسام الصفحة' : 'Page sections'} className="hidden items-center gap-6 text-sm font-semibold text-sidr-700 lg:flex">
@@ -57,10 +58,11 @@ export default async function HomePage() {
         <div className="pointer-events-none absolute -end-20 -top-28 h-80 w-80 rounded-full border-[32px] border-gold-100 sm:-end-8 sm:-top-40 sm:h-[34rem] sm:w-[34rem]" />
         <div className="relative mx-auto grid max-w-7xl gap-10 px-5 py-16 sm:px-8 sm:py-24 lg:grid-cols-[1.15fr_.85fr] lg:items-center">
           <div>
-            <span className="badge-gold">{ar ? 'تعليم مباشر ومتابعة عائلية' : 'Live learning, family-led follow-up'}</span>
-            <h1 className="mt-6 max-w-3xl font-display text-4xl font-bold leading-tight text-sidr-900 sm:text-6xl">{ar ? 'رحلة تعلّم منظّمة، تبدأ من الأسرة' : 'A thoughtful learning journey, led by family'}</h1>
-            <p className="mt-6 max-w-2xl text-lg leading-8 text-ink-soft">{ar ? 'مساحة آمنة لوليّ الأمر لتنظيم ملفات أطفاله ومواعيدهم ومتابعتهم مع المعلم. تفاصيل الدرس ومواده تظلّ بين المعلم والأسرة داخل Zoom.' : 'A secure place for guardians to manage children’s profiles, schedules and progress with their teacher. Lesson materials and teaching stay between the teacher and family in Zoom.'}</p>
+            <span className="badge-gold">{ar ? 'أكاديمية شاملة لتعليم القرآن الكريم' : 'A full academy for Quran learning'}</span>
+            <h1 className="mt-6 max-w-3xl font-display text-3xl font-bold leading-tight text-sidr-900 sm:text-5xl">{ar ? 'أكاديمية علم وعمل لتعليم القرآن الكريم' : 'Elm wa Amal Academy — Quran learning'}</h1>
+            <p className="mt-6 max-w-2xl text-lg leading-8 text-ink-soft">{ar ? 'أكاديمية شاملة، والتجويد برنامجها الرئيسي. مساحة آمنة لوليّ الأمر لتنظيم ملفات أطفاله ومواعيدهم ومتابعتهم مع المعلم، وتفاصيل الدرس ومواده تظلّ بين المعلم والأسرة داخل Zoom.' : 'A full academy, with Tajweed as its main programme. A secure place for guardians to manage children’s profiles, schedules and progress with the teacher; lesson materials stay between the teacher and family in Zoom.'}</p>
             <div className="mt-8 flex flex-wrap gap-3"><Link href="/register" className="btn-primary">{ar ? 'ابدأ بحساب وليّ الأمر' : 'Start with a guardian account'}</Link><Link href="/login" className="btn-secondary">{ar ? 'لديّ حساب بالفعل' : 'I already have an account'}</Link></div>
+            <p className="mt-5 text-sm leading-7 text-ink-soft">{ar ? 'عندك سؤال قبل التسجيل؟ ' : 'A question before you register? '}<a href={ACADEMY_WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="font-bold text-sidr-700 underline decoration-gold-500 underline-offset-4">{ar ? 'كلّمنا على واتساب' : 'Message us on WhatsApp'}</a> <span className="whitespace-nowrap"><bdi dir="ltr" className="font-semibold text-sidr-900">{ACADEMY_WHATSAPP_DISPLAY}</bdi></span></p>
             <p className="mt-5 text-sm font-medium text-sidr-700">{ar ? 'حساب وليّ أمر واحد — حساب الطالب اختياري وبإشراف الأسرة — لا تُخزَّن مواد الدروس' : 'One guardian account — student logins are optional and guardian-controlled — no lesson materials stored'}</p>
           </div>
           <div id="how" className="relative rounded-[2rem] border border-gold-300 bg-sidr-900 p-7 text-white shadow-card-hover sm:p-10">
@@ -82,15 +84,18 @@ export default async function HomePage() {
       <section id="subjects" className="border-y border-mist-dark bg-white">
         <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-16">
           <p className="text-sm font-bold text-gold-700">{ar ? 'المواد' : 'Subjects'}</p>
-          <h2 className="mt-2 font-display text-3xl font-bold text-sidr-900">{ar ? 'ثلاث مواد، جلسة فردية مباشرة' : 'Three subjects, taught live one to one'}</h2>
+          <h2 className="mt-2 font-display text-3xl font-bold text-sidr-900">{ar ? 'أكاديمية شاملة، والتجويد برنامجها الرئيسي' : 'A full academy, with Tajweed as its main programme'}</h2>
           <div className="mt-8 grid gap-5 md:grid-cols-3">
-            {subjects.map(([title, body]) => <article key={title} className="rounded-2xl border border-mist-dark bg-parchment p-6"><h3 className="font-display text-xl font-bold text-sidr-900">{title}</h3><p className="mt-3 leading-7 text-ink-soft">{body}</p></article>)}
+            {subjects.map(([title, body, isMain]) => <article key={title} className={`rounded-2xl border bg-parchment p-6 ${isMain ? 'border-gold-500' : 'border-mist-dark'}`}>{isMain && <span className="badge-gold">{ar ? 'البرنامج الرئيسي' : 'Main programme'}</span>}<h3 className={`font-display text-xl font-bold text-sidr-900 ${isMain ? 'mt-3' : ''}`}>{title}</h3><p className="mt-3 leading-7 text-ink-soft">{body}</p></article>)}
           </div>
           <p className="mt-6 text-sm leading-7 text-ink-soft">{ar ? 'المواد والتمارين يشاركها المعلم مع الأسرة خارج المنصة؛ المنصة تنظيم ومتابعة فقط.' : 'Teachers share materials and exercises with the family outside the platform; the platform is for organisation and follow-up only.'}</p>
         </div>
       </section>
 
-      <footer className="bg-white px-5 py-7 text-center text-sm text-ink-soft">© {new Date().getFullYear()} {ar ? 'أكاديمية علم وعمل' : 'Elm wa Amal Academy'}<span className="mx-2 text-gold-600">·</span>{ar ? 'تعليم القرآن والتجويد ونور البيان' : 'Quran, Tajweed and Nur al-Bayan teaching'}</footer>
+      <footer className="bg-white px-5 py-7 text-center text-sm text-ink-soft">
+        <p>{ar ? 'أكاديمية علم وعمل لتعليم القرآن الكريم' : 'Elm wa Amal Academy — Quran learning'}</p>
+        <p className="mt-2">© {new Date().getFullYear()} <span className="mx-1 text-gold-600">·</span><a href={ACADEMY_WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="font-semibold text-sidr-700 underline decoration-gold-500 underline-offset-4">{ar ? 'واتساب' : 'WhatsApp'}</a> <bdi dir="ltr">{ACADEMY_WHATSAPP_DISPLAY}</bdi></p>
+      </footer>
     </main>
   )
 }

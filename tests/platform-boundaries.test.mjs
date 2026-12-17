@@ -115,3 +115,20 @@ test('the student username format hint is programmatically tied to its field', (
   assert.match(form, /aria-describedby="student-username-hint"/)
   assert.match(form, /id="student-username-hint"/)
 })
+
+test('the public contact channel is one constant, used wherever it is offered', () => {
+  const contact = read('lib/academy/contact.ts')
+  assert.match(contact, /https:\/\/wa\.link\/lhspfv/)
+  assert.match(contact, /\+20 112 181 2422/)
+  for (const rel of ['app/page.tsx', 'app/register/page.tsx', 'app/login/page.tsx']) {
+    assert.match(read(rel), /ACADEMY_WHATSAPP_URL/, `${rel} must use the shared contact constant`)
+    assert.doesNotMatch(read(rel), /wa\.me\//, `${rel} must not hand-build a WhatsApp URL`)
+  }
+})
+
+test('the landing page carries the approved promise and slogan', () => {
+  const page = read('app/page.tsx')
+  assert.match(page, /لتعليم القرآن الكريم/)
+  assert.match(page, /البرنامج الرئيسي/)
+  assert.match(page, /أكاديمية شاملة/)
+})

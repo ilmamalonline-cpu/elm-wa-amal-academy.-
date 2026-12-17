@@ -25,19 +25,19 @@ const siteOrigin = process.env.NEXT_PUBLIC_SITE_URL?.trim() || 'http://localhost
 export const metadata: Metadata = {
   metadataBase: new URL(siteOrigin),
   title: {
-    default: 'أكاديمية علم وعمل | Elm wa Amal Academy',
+    default: 'أكاديمية علم وعمل لتعليم القرآن الكريم',
     template: '%s | أكاديمية علم وعمل',
   },
   description:
-    'أكاديمية متخصصة في تصحيح النطق وعلم الأصوات القرآنية — Specialized articulation correction & Quranic phonetics academy',
+    'أكاديمية شاملة لتعليم القرآن الكريم، والتجويد برنامجها الرئيسي — حفظ وتلاوة ونور البيان، مع حساب واحد لوليّ الأمر لمتابعة أطفاله.',
   applicationName: 'Elm wa Amal Academy',
   alternates: { canonical: '/' },
   openGraph: {
     type: 'website',
-    siteName: 'أكاديمية علم وعمل | Elm wa Amal Academy',
-    title: 'أكاديمية علم وعمل | Elm wa Amal Academy',
+    siteName: 'أكاديمية علم وعمل لتعليم القرآن الكريم',
+    title: 'أكاديمية علم وعمل لتعليم القرآن الكريم',
     description:
-      'حساب واحد لوليّ الأمر لإدارة ملفات أطفاله ومواعيدهم ونتائج جلساتهم مع المعلم.',
+      'أكاديمية شاملة لتعليم القرآن الكريم، والتجويد برنامجها الرئيسي. حساب واحد لوليّ الأمر لإدارة ملفات أطفاله ومواعيدهم ونتائج جلساتهم.',
     locale: 'ar_EG',
   },
   robots: { index: true, follow: true },

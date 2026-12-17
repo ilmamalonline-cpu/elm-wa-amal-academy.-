@@ -4,6 +4,7 @@ import { getLocale } from '@/lib/i18n/server'
 import { LanguageToggle } from '@/components/layout/LanguageToggle'
 import { LoginForm } from '@/components/auth/LoginForm'
 import { Alert } from '@/components/ui/Alert'
+import { ACADEMY_WHATSAPP_URL } from '@/lib/academy/contact'
 
 export const metadata: Metadata = {
   title: 'تسجيل الدخول',
@@ -30,6 +31,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       </div>
       <p className="mt-5 text-center text-sm text-ink-soft">{ar ? 'لا تملك حسابًا؟' : 'New to the academy?'} <Link href="/register" className="font-bold text-sidr-700 underline decoration-gold-500 underline-offset-4">{ar ? 'إنشاء حساب وليّ أمر' : 'Create a guardian account'}</Link></p>
       <p className="mt-3 text-center text-sm text-ink-soft"><Link href="/student-login" className="font-bold text-sidr-700 underline decoration-gold-500 underline-offset-4">{ar ? 'طالب؟ سجّل الدخول باسم المستخدم' : 'Student? Sign in with your username'}</Link></p>
+      <p className="mt-3 text-center text-sm leading-7 text-ink-soft">{ar ? 'تعذّر الدخول أو نسيت كلمة المرور؟ ' : 'Cannot sign in, or forgot your password? '}<a href={ACADEMY_WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="font-bold text-sidr-700 underline decoration-gold-500 underline-offset-4">{ar ? 'كلّمنا على واتساب' : 'Message us on WhatsApp'}</a></p>
     </div>
   </main>
 }
