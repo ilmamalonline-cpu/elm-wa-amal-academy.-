@@ -4,7 +4,7 @@
 
 | # | Issue | What is needed | Risk if ignored |
 | --- | --- | --- | --- |
-| O1 | A student login can insert itself into `academy_guardians` and then create children through the Data API | Approval to apply `supabase/migrations/20261208_student_role_boundary.sql` to the preview project | A privilege-escalation path that a student could reach with a browser console. Small today (one family), permanent once real families onboard |
+| O1 | A student login can insert itself into `academy_guardians` and then create children through the Data API | **Approved by the owner on 2026-12-17; not applied yet.** Blocked on access, not on consent: all three stored Supabase access tokens return `401 Invalid access token`, and the project's database answers on no pooler region (`tenant/user not found`), which points to a paused project. A fresh access token (or dashboard access) unblocks it in one step | A privilege-escalation path that a student could reach with a browser console. Small today (one family), permanent once real families onboard |
 | O2 | No SMTP sender | A sending domain or provider account | No confirmation mail, no guardian password reset, no email-based invitations |
 | O3 | No contact channel on the site | Which channel, and who answers it | Every visitor who is not ready to register is lost silently |
 | O4 | No pricing statement | The academy's actual fee model, or an explicit "on request" | A parent assumes the worst and leaves |

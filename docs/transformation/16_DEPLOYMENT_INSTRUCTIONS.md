@@ -1,7 +1,8 @@
 # Deliverable 23 — Deployment instructions
 
-**No deployment was performed for this work.** This is the procedure for
-whoever deploys the branch, with the traps written down.
+**Status on 2026-12-17:** the branch was pushed (owner's approval) and Vercel
+built it successfully. Nothing was merged and `main` was not touched. The
+procedure below stays as the record of what was checked and what to check next.
 
 ## 1. Local check
 
@@ -37,6 +38,9 @@ be blocked as-is. Before deploying, either:
 - amend the author to the repo identity (`ilmamalonline-cpu
   <ilmamalonline@gmail.com>`), or
 - add the agent address to the project's allowed authors.
+
+That was done before the push on 2026-12-17, and the build succeeded, which
+confirms the rule: same content, different author, different outcome.
 
 Check the deployment state, not the alias: a blocked build serves the old
 bundle and looks healthy.

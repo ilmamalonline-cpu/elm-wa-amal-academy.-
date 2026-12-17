@@ -52,6 +52,19 @@ uses (`owner-bootstrap.test.mjs`, `academy-domain.test.mjs`), because the
 behaviour lives in the database and in server-only modules a unit test cannot
 boot.
 
+## The branch on GitHub, 2026-12-17
+
+| Gate | Result |
+| --- | --- |
+| GitHub Actions `ci` (npm ci, tests, lint, types, build) | **completed success** on `def56e6` — the first CI run this repository has ever had |
+| Vercel preview build | **success**, "Deployment has completed" (GitHub deployment status for `def56e6`) |
+| Preview URL | `https://elm-wa-amal-academy-lxsnyxinu-ilmamalonline-cpus-projects.vercel.app` — SSO-protected by Vercel, so it opens a Vercel login rather than the app for an anonymous visitor |
+
+The commits carry the repository identity (`ilmamalonline-cpu
+<ilmamalonline@gmail.com>`). Vercel blocks a deployment whose commit author is
+not the repo owner's; with the agent identity the build would have been blocked
+and the previous bundle kept live.
+
 ## Not run
 
 - **No end-to-end browser test suite exists** in the project, and none was

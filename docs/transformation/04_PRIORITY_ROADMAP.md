@@ -7,7 +7,7 @@ or an external dependency, not more engineering.
 
 | # | Item | Why it is P0 | Dependency |
 | --- | --- | --- | --- |
-| P0-1 | Apply `20261208_student_role_boundary.sql` to the preview project | A student login can make itself a guardian through the Data API and then create children. Small blast radius today (one family) and a hard ceiling on who can exploit it, but it is a privilege-escalation path | **Owner's approval.** Validated in rolled-back transactions on 2026-12-08; not applied |
+| P0-1 | Apply `20261208_student_role_boundary.sql` to the preview project | A student login can make itself a guardian through the Data API and then create children. Small blast radius today (one family) and a hard ceiling on who can exploit it, but it is a privilege-escalation path | **Approved by the owner 2026-12-17; still not applied.** Blocked on database access: every stored Supabase token is rejected and the project answers on no pooler region, which points to a paused project. Needs a fresh access token or dashboard access |
 | P0-2 | Green test suite | A red suite means nobody can trust the next change | None — **done in this branch** |
 
 ## P1 — high impact
@@ -31,7 +31,7 @@ or an external dependency, not more engineering.
 | P2-2 | Shared rate limiter (database or Redis) | Per-instance limiting is not a limit on serverless | Engineering + a store |
 | P2-3 | Audit trail for admin actions | Nobody can answer "who suspended this teacher" | Engineering + migration |
 | P2-4 | SMTP sender | Unblocks confirmation mail, guardian reset, teacher invites by mail | **Owner**: a sending domain or a provider account |
-| P2-5 | CI on push: tests, lint, types, build | Cheap, prevents P0-2 from recurring | Workflow written (`.github/workflows/ci.yml`); **unverified until it runs on GitHub**, which needs the branch pushed |
+| P2-5 | CI on push: tests, lint, types, build | Cheap, prevents P0-2 from recurring | **Done and verified** — first run on 2026-12-17 finished green |
 | P2-6 | Programme pages for the three subjects | Discovery; needs real copy from the academy, not invented | **Owner's content** |
 | P2-7 | Accessibility sweep: `aria-live`, `aria-busy`, skip links | Done for the surfaces touched here (skip links, announced feedback, busy states, described hint). A full audit of the portals is still open | Engineering |
 
