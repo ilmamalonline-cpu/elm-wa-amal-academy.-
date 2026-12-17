@@ -15,7 +15,7 @@ looked paused was wrong, and is corrected here.
 | # | Issue | What is needed | Risk if ignored |
 | --- | --- | --- | --- |
 | O1 | No SMTP sender | A sending domain or provider account | No confirmation mail, no guardian password reset, no email-based invitations |
-| O2 | No pricing statement | The academy's actual fee model, or an explicit "on request" | A parent assumes the worst and leaves |
+| O2 | The price is published but provisional (49 USD / 8 sessions, owner-approved 2026-12-17) | A final decision before launch, and how payment is actually collected (there is no payment system; it is arranged outside the platform) | A provisional price shown as final is a promise the academy then has to honour or walk back |
 | O3 | Nobody is answering the published WhatsApp channel yet | The academy's commitment to reply | The channel is live in four places; an unanswered number costs more trust than none |
 
 ## Needs engineering (no decision required)

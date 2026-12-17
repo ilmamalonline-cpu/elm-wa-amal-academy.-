@@ -23,6 +23,22 @@ under the hero buttons, in the footer, on the register page (for a user whose
 confirmation email never arrives — there is still no SMTP), and on the login
 page (for a guardian who cannot get in).
 
+## The price is now published
+
+The owner approved a temporary figure on 2026-12-17: **49 US dollars a month
+for 8 individual sessions**. It appears in a pricing section on the landing
+page (with the in-page nav pointing at it) and as a line on the register page,
+where the decision is actually made.
+
+Two deliberate choices: the price is not dressed up with a countdown, a
+"most popular" label or a struck-through number, and there is no payment
+button, because the platform does not take payments — the card says the
+payment is arranged with the academy after the account is created. A test
+fails if anyone adds a checkout-looking action to those pages.
+
+The figure is provisional: when the owner settles the final price, one constant
+(`lib/academy/pricing.ts`) changes and every surface follows.
+
 ## What the page still needs, in order
 
 1. **A reply behind that channel.** The link is only as good as the answer. This

@@ -3,6 +3,7 @@ import { getLocale } from '@/lib/i18n/server'
 import { LanguageToggle } from '@/components/layout/LanguageToggle'
 import { SoundWaveMark } from '@/components/ui/SoundWaveMark'
 import { ACADEMY_WHATSAPP_DISPLAY, ACADEMY_WHATSAPP_URL } from '@/lib/academy/contact'
+import { monthlyPriceLabel, sessionsLabel } from '@/lib/academy/pricing'
 
 export default async function HomePage() {
   const locale = await getLocale()
@@ -42,6 +43,7 @@ export default async function HomePage() {
         </Link>
         <nav aria-label={ar ? 'أقسام الصفحة' : 'Page sections'} className="hidden items-center gap-6 text-sm font-semibold text-sidr-700 lg:flex">
           <a href="#subjects" className="hover:text-sidr-900">{ar ? 'المواد' : 'Subjects'}</a>
+          <a href="#pricing" className="hover:text-sidr-900">{ar ? 'الأسعار' : 'Pricing'}</a>
           <a href="#how" className="hover:text-sidr-900">{ar ? 'كيف تبدأ' : 'How it starts'}</a>
         </nav>
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
@@ -89,6 +91,34 @@ export default async function HomePage() {
             {subjects.map(([title, body, isMain]) => <article key={title} className={`rounded-2xl border bg-parchment p-6 ${isMain ? 'border-gold-500' : 'border-mist-dark'}`}>{isMain && <span className="badge-gold">{ar ? 'البرنامج الرئيسي' : 'Main programme'}</span>}<h3 className={`font-display text-xl font-bold text-sidr-900 ${isMain ? 'mt-3' : ''}`}>{title}</h3><p className="mt-3 leading-7 text-ink-soft">{body}</p></article>)}
           </div>
           <p className="mt-6 text-sm leading-7 text-ink-soft">{ar ? 'المواد والتمارين يشاركها المعلم مع الأسرة خارج المنصة؛ المنصة تنظيم ومتابعة فقط.' : 'Teachers share materials and exercises with the family outside the platform; the platform is for organisation and follow-up only.'}</p>
+        </div>
+      </section>
+
+      <section id="pricing" className="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-20">
+        <div className="grid gap-8 lg:grid-cols-[1fr_.85fr] lg:items-center">
+          <div>
+            <p className="text-sm font-bold text-gold-700">{ar ? 'الاشتراك' : 'Enrolment'}</p>
+            <h2 className="mt-2 font-display text-3xl font-bold text-sidr-900">{ar ? 'سعر واحد واضح' : 'One clear price'}</h2>
+            <p className="mt-4 max-w-xl leading-8 text-ink-soft">
+              {ar ? 'اشتراك شهري يشمل حصصًا فردية مباشرة مع المعلم داخل Zoom، ومتابعة المواعيد ونتائج الجلسات من حساب وليّ الأمر. لا رسوم تسجيل ولا التزام طويل.' : 'A monthly subscription covering individual live sessions with the teacher in Zoom, with schedules and session outcomes in the guardian account. No registration fee and no long commitment.'}
+            </p>
+            <p className="mt-4 text-sm leading-7 text-ink-soft">
+              {ar ? 'الدفع يُرتَّب مع الأكاديمية بعد إنشاء الحساب؛ المنصة لا تحصّل مبالغ إلكترونيًا. ' : 'Payment is arranged with the academy after the account is created; the platform does not take payments online. '}
+              <a href={ACADEMY_WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="font-bold text-sidr-700 underline decoration-gold-500 underline-offset-4">{ar ? 'اسأل على واتساب' : 'Ask on WhatsApp'}</a>
+            </p>
+          </div>
+          <div className="card relative overflow-hidden p-7 sm:p-8">
+            <span className="absolute end-0 top-0 h-1.5 w-full bg-gradient-to-l from-gold-500 via-gold-300 to-sidr-600" />
+            <p className="mt-5 font-display text-4xl font-bold text-sidr-900">
+              {monthlyPriceLabel(locale)}<span className="ms-2 font-body text-base font-semibold text-ink-soft">{ar ? '/ شهريًا' : '/ month'}</span>
+            </p>
+            <ul className="mt-5 space-y-2 text-sm leading-7 text-ink-soft">
+              <li>{ar ? `• ${sessionsLabel('ar')} داخل Zoom` : `• ${sessionsLabel('en')} in Zoom`}</li>
+              <li>{ar ? '• حساب وليّ أمر واحد لكل أسرة' : '• One guardian account per family'}</li>
+              <li>{ar ? '• المواعيد ونتائج الجلسات في مكان واحد' : '• Schedules and outcomes in one place'}</li>
+            </ul>
+            <Link href="/register" className="btn-primary mt-6 w-full">{ar ? 'ابدأ بحساب وليّ الأمر' : 'Start with a guardian account'}</Link>
+          </div>
         </div>
       </section>
 

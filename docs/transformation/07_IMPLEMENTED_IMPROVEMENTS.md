@@ -38,6 +38,8 @@ Every item below is in the branch, built, and covered by the test run in
 
 | 31 | The student role boundary applied to the preview database (owner-approved 2026-12-17) | `supabase/migrations/20261208_student_role_boundary.sql` (header now records the application) | A student login could make itself a guardian through the Data API and then create children | Applied through the Supabase Management API, recorded as `20261217142100`, then proven in rolled-back transactions: student insert refused with `42501 ACADEMY_STUDENT_ACCOUNT_CANNOT_HOLD_GUARDIAN_PROFILE`; the existing guardian still updated its own row (1 row); counts unchanged (1 user, 1 guardian, 2 children, 0 credentials) |
 
+| 32 | The price is published: a pricing section on the landing page and a line on the register page, both from one constant (`lib/academy/pricing.ts`) | `lib/academy/pricing.ts`, `app/page.tsx`, `app/register/page.tsx` | A parent could not find out what the academy costs anywhere; that is a trust gap, not a missing feature | Rendered at 390px and 1280px and read by eye. The card says plainly that payment is arranged with the academy and that the platform takes no payments online, so nothing looks like a checkout. A test asserts the price comes from the constant and that no payment action exists |
+
 ## What was not implemented, and why
 
 - **Guardian password reset.** Needs an SMTP sender that does not exist.

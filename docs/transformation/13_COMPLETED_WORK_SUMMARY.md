@@ -28,6 +28,7 @@ before/after index and the hillclimb preparation.
 | Cleanup | Dead booking/Zoom dictionary removed (142 lines); raw UUIDs no longer shown to teachers or admins; suspending a teacher now asks once |
 | Identity | The owner's approved slogan and promise on the page, the metadata and the OpenGraph tags: a comprehensive academy with Tajweed as its main programme |
 | Contact | WhatsApp channel published in four places from one constant, verified before publishing |
+| Price | The owner-approved figure (49 USD / 8 individual sessions a month) on the landing page and the register page, from one constant, with no payment action anywhere |
 
 59 files changed, 960 insertions, 338 deletions, plus seven before and seven
 after screenshots.

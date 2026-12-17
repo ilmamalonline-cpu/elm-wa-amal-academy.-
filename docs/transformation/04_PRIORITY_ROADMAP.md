@@ -20,7 +20,7 @@ or an external dependency, not more engineering.
 | P1-4 | SEO and indexability: metadata, `robots.txt`, `sitemap.xml`, `noindex` on private routes | The site is invisible to search and the private portals are crawlable | None — **done** |
 | P1-5 | Stop shipping the owner's email and the admin bootstrap to the browser | Privacy of the owner's personal address + duplicated authority logic in client code | None — **done** |
 | P1-6 | Guardian workspace: saves no longer blank the page | Every save currently destroys the user's context; it is the most-used screen | None — **done** |
-| P1-7 | A real contact channel and a "how it works" path for a visitor who is not ready to register | The single largest conversion gap: one CTA, no information, no way to ask a question | Channel decided by the owner on 2026-12-17 and **implemented** (WhatsApp, hero + footer + both sign-in pages). The remaining half is operational: somebody has to answer |
+| P1-7 | A real contact channel, a price, and a "how it works" path for a visitor who is not ready to register | The single largest conversion gap: one CTA, no information, no way to ask a question | **Implemented** on 2026-12-17: WhatsApp in four places, and the approved price (49 USD / 8 sessions) on the landing and register pages. The remaining half is operational: somebody has to answer the channel, and the price is provisional |
 | P1-8 | Guardian password reset | A guardian who forgets the password is locked out permanently | **Blocked on SMTP** (P2-4) |
 
 ## P2 — medium
