@@ -1,0 +1,10 @@
+{
+  "capture": "2026-12-17, production build of branch preview/platform-transformation-20261216 (commit b741027), rendered locally with next start",
+  "note": "Public pages only. No session, no account, no personal data, no dashboard.",
+  "images": [
+    { "file": "home-390.png", "screen": "landing", "language": "ar", "direction": "rtl", "viewport": "390x900", "shows": "header, hero with the slogan, the guardian/teacher steps panel, the contact line" },
+    { "file": "home-1280.png", "screen": "landing", "language": "ar", "direction": "rtl", "viewport": "1280x1400", "shows": "desktop header with in-page nav, hero, the three feature cards" },
+    { "file": "login-390.png", "screen": "sign in", "language": "ar", "direction": "rtl", "viewport": "390x900", "shows": "the guardian sign-in card and the two alternative paths" },
+    { "file": "register-390.png", "screen": "register", "language": "ar", "direction": "rtl", "viewport": "390x1600", "shows": "the guardian account form with the published price and the consent row" }
+  ]
+}
