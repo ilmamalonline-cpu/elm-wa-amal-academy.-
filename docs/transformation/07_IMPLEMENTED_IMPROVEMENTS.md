@@ -36,11 +36,10 @@ Every item below is in the branch, built, and covered by the test run in
 | 29 | The approved slogan and promise on the public page: H1 is «أكاديمية علم وعمل لتعليم القرآن الكريم», the hero states a comprehensive academy with Tajweed as its main programme, and Tajweed leads the subjects section marked «البرنامج الرئيسي» | `app/page.tsx`, `app/layout.tsx` (title, description, OpenGraph) | The page described articulation correction only; the owner's official promise is broader | Rendered at 390px and 1280px; tests assert the slogan and the main-programme marker |
 | 30 | A real contact channel: WhatsApp link `https://wa.link/lhspfv` and +20 112 181 2422, in the hero, the footer, the register page and the login page, all from one constant | `lib/academy/contact.ts`, `app/page.tsx`, `app/register/page.tsx`, `app/login/page.tsx` | The largest conversion gap was that a visitor who was not ready to register had no way to ask anything. It also gives a stuck user a path while email does not work | The link was checked before publishing: it 301s to `api.whatsapp.com/send?phone=201121812422` with the academy's greeting; tests assert one constant is used everywhere and no hand-built `wa.me` URL exists |
 
+| 31 | The student role boundary applied to the preview database (owner-approved 2026-12-17) | `supabase/migrations/20261208_student_role_boundary.sql` (header now records the application) | A student login could make itself a guardian through the Data API and then create children | Applied through the Supabase Management API, recorded as `20261217142100`, then proven in rolled-back transactions: student insert refused with `42501 ACADEMY_STUDENT_ACCOUNT_CANNOT_HOLD_GUARDIAN_PROFILE`; the existing guardian still updated its own row (1 row); counts unchanged (1 user, 1 guardian, 2 children, 0 credentials) |
+
 ## What was not implemented, and why
 
-- **The student role boundary migration** (P0-1). Written, validated in
-  rolled-back transactions on 2026-12-08, and still not applied. Applying it is
-  a database change and needs the owner's approval.
 - **Guardian password reset.** Needs an SMTP sender that does not exist.
 - **A contact channel on the site.** The academy's WhatsApp number exists, but
   publishing it is the owner's decision; a wrong or unmonitored number is worse

@@ -1,22 +1,30 @@
 # Deliverable 21 — Outstanding issues
 
+## Closed on 2026-12-17
+
+The student role boundary was applied to the preview project with the owner's
+approval and verified in rolled-back transactions (a student account's own
+guardian insert refused with 42501; an ordinary guardian write unaffected; row
+counts unchanged: 1 user, 1 guardian, 2 children, 0 credentials). Recorded in
+`supabase_migrations.schema_migrations` as `20261217142100`. The preview project
+itself was **ACTIVE_HEALTHY** throughout — an earlier note in this file that it
+looked paused was wrong, and is corrected here.
+
 ## Needs the owner before anything else
 
 | # | Issue | What is needed | Risk if ignored |
 | --- | --- | --- | --- |
-| O1 | A student login can insert itself into `academy_guardians` and then create children through the Data API | **Approved by the owner on 2026-12-17; not applied yet.** Blocked on access, not on consent: all three stored Supabase access tokens return `401 Invalid access token`, and the project's database answers on no pooler region (`tenant/user not found`), which points to a paused project. A fresh access token (or dashboard access) unblocks it in one step | A privilege-escalation path that a student could reach with a browser console. Small today (one family), permanent once real families onboard |
-| O2 | No SMTP sender | A sending domain or provider account | No confirmation mail, no guardian password reset, no email-based invitations |
-| O3 | No contact channel on the site | Which channel, and who answers it | Every visitor who is not ready to register is lost silently |
-| O4 | No pricing statement | The academy's actual fee model, or an explicit "on request" | A parent assumes the worst and leaves |
+| O1 | No SMTP sender | A sending domain or provider account | No confirmation mail, no guardian password reset, no email-based invitations |
+| O2 | No pricing statement | The academy's actual fee model, or an explicit "on request" | A parent assumes the worst and leaves |
+| O3 | Nobody is answering the published WhatsApp channel yet | The academy's commitment to reply | The channel is live in four places; an unanswered number costs more trust than none |
 
 ## Needs engineering (no decision required)
 
 | # | Issue | Where it is tracked |
 | --- | --- | --- |
-| O5 | Rate limiting is per server instance, not global | P2-2 |
-| O6 | No audit trail for admin actions | P2-3 |
-| O7 | CI workflow is written but has never run: it needs the branch pushed | P2-5 |
-| O8 | No analytics or UTM handling | Deliverable 19, blocked on O-decisions |
+| O4 | Rate limiting is per server instance, not global | P2-2 |
+| O5 | No audit trail for admin actions | P2-3 |
+| O6 | No analytics or UTM handling | Deliverable 19, blocked on the consent decision |
 
 ## Must be checked on a preview deploy before merge
 

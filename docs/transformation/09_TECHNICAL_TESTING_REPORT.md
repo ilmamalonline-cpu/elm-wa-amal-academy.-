@@ -65,6 +65,22 @@ The commits carry the repository identity (`ilmamalonline-cpu
 not the repo owner's; with the agent identity the build would have been blocked
 and the previous bundle kept live.
 
+## The database change, 2026-12-17
+
+Applied with the owner's approval through the Supabase Management API against
+`dyyvpcntbbwbuzskiidb` (reported `ACTIVE_HEALTHY`), and recorded in
+`supabase_migrations.schema_migrations` as `20261217142100`.
+
+| Check | Result |
+| --- | --- |
+| Objects before | 0 boundary functions, 0 boundary triggers |
+| Apply | accepted; no rows returned |
+| Objects after | 1 function, 1 trigger, `BEFORE INSERT OR UPDATE ON public.academy_guardians FOR EACH ROW` |
+| Negative test (rolled back) | a throwaway auth user holding a `private.student_login_credentials` row, switched to `authenticated` with its own claims, was refused: `ERROR 42501 ACADEMY_STUDENT_ACCOUNT_CANNOT_HOLD_GUARDIAN_PROFILE` |
+| Positive test (rolled back) | the existing guardian, as `authenticated` with its own claims, updated its own row: 1 row |
+| Counts before and after | users 1, guardians 1, children 2, student credentials 0, reservations 0 — identical |
+| Data left behind | none: every probe ran inside a transaction that was rolled back |
+
 ## Not run
 
 - **No end-to-end browser test suite exists** in the project, and none was

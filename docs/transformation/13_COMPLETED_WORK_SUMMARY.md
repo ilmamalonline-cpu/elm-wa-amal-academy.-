@@ -32,6 +32,14 @@ before/after index and the hillclimb preparation.
 59 files changed, 960 insertions, 338 deletions, plus seven before and seven
 after screenshots.
 
+## The database change
+
+`20261208_student_role_boundary.sql` is applied to the preview project
+(owner-approved, recorded as `20261217142100`) and verified in rolled-back
+transactions: a student account's own guardian insert is refused with 42501, an
+ordinary guardian write still works, and the row counts are unchanged. No
+production database was touched.
+
 ## Verified
 
 Tests, lint, types, production build, public routing, redirects, API input

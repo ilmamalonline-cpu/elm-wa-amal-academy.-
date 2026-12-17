@@ -7,7 +7,7 @@ or an external dependency, not more engineering.
 
 | # | Item | Why it is P0 | Dependency |
 | --- | --- | --- | --- |
-| P0-1 | Apply `20261208_student_role_boundary.sql` to the preview project | A student login can make itself a guardian through the Data API and then create children. Small blast radius today (one family) and a hard ceiling on who can exploit it, but it is a privilege-escalation path | **Approved by the owner 2026-12-17; still not applied.** Blocked on database access: every stored Supabase token is rejected and the project answers on no pooler region, which points to a paused project. Needs a fresh access token or dashboard access |
+| P0-1 | Apply `20261208_student_role_boundary.sql` to the preview project | A student login can make itself a guardian through the Data API and then create children. Small blast radius today (one family) and a hard ceiling on who can exploit it, but it is a privilege-escalation path | **Done and verified 2026-12-17.** Applied with the owner's approval, recorded as `20261217142100`, proven with a refused student write (42501) and an unaffected guardian write, row counts unchanged |
 | P0-2 | Green test suite | A red suite means nobody can trust the next change | None — **done in this branch** |
 
 ## P1 — high impact

@@ -1,5 +1,22 @@
--- NOT APPLIED. Written on 2026-12-08, awaiting the owner's word. Preview only
--- when it is applied; production is not in scope for it.
+-- APPLIED to the preview project on 2026-12-17 (owner's approval, 2026-12-17
+-- 14:17 EET) and recorded as 20261217142100 in
+-- supabase_migrations.schema_migrations. Production is not in scope for it and
+-- was not touched.
+--
+-- Verification run right after it was applied, against the live preview
+-- project, every check inside a transaction that was rolled back:
+--   * the function and the trigger exist; the trigger fires BEFORE INSERT OR
+--     UPDATE on public.academy_guardians, for each row.
+--   * negative: a throwaway auth user holding a row in
+--     private.student_login_credentials, switched to the authenticated role
+--     with its own JWT claims, was refused when inserting its own guardian row:
+--     ERROR 42501 ACADEMY_STUDENT_ACCOUNT_CANNOT_HOLD_GUARDIAN_PROFILE.
+--   * positive: the existing guardian, as the authenticated role with its own
+--     claims, still updated its own row (1 row), so ordinary guardian writes
+--     are untouched.
+--   * row counts before and after: 1 auth user, 1 guardian, 2 children, 0
+--     student credentials, 0 reservations — unchanged.
+-- The file stays idempotent, so re-running it is a no-op.
 --
 -- Finding it answers: the signup reservation is keyed on the address suffix,
 -- so an address reserved for a student can create any kind of account. The

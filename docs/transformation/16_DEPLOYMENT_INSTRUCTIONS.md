@@ -71,7 +71,9 @@ running yet: that requires the branch to be pushed, which is the owner's call.
 
 ## 5. What this branch does not change
 
-- No migration. `20261208_student_role_boundary.sql` stays unapplied.
+- The only database change is the one the owner approved on 2026-12-17:
+  `20261208_student_role_boundary.sql`, applied to the preview project and
+  recorded as `20261217142100`. Production was not touched.
 - No environment variable, no billing setting, no Supabase project setting.
 - No change to `main`. Merging is a separate decision that should follow the
   click-through above.
