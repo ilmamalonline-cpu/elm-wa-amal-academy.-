@@ -1,11 +1,18 @@
-# Phase 11 — Design Hillclimb: prepared, not sent
+# Phase 11 — Design Hillclimb
 
-## Status
+## Status, 2026-12-17
 
-Prepared to the point of sending and stopped there. **Nothing has been sent to
-any external model, and no score exists.** The brief requires explicit
-permission before screenshots leave the project, and this workstream cannot
-reach a judge even with permission (see "What is missing").
+**Permission granted** by the owner on 2026-12-17 to share interface
+screenshots with external models. The council package is built in
+`docs/hillclimb/`: the filled scoring brief, the blind comparison brief, and
+four screenshots of the current landing and sign-in pages with a manifest.
+
+**No council has run and no score exists.** The judge lanes are unreachable from
+this environment: `delegate-skills` is not installed, no model endpoint or API
+key is available to this task, and no paid service may be used. The manual path
+is prepared end to end — one work folder per judge, one command to collect the
+replies — and needs an operator (or a machine with delegate lanes) to supply
+three replies. `docs/hillclimb/README.md` has the exact commands.
 
 ## What the process actually requires (read from the repository, not assumed)
 
@@ -76,12 +83,10 @@ separate decision.
 
 ## What is missing before this can run
 
-1. The owner's explicit permission to send the four images to third-party
-   models.
-2. A way to reach the judges: this environment has no `delegate-skills` and no
-   model API keys, and no paid service may be used for this task. The `--manual`
-   path would need a person to hand each folder to a model and paste back the
-   replies.
+1. ~~The owner's explicit permission.~~ Given on 2026-12-17.
+2. Three judge replies. The `--manual` path needs a person to hand each prepared
+   folder to a model and paste the reply back; a machine with `delegate-skills`
+   configured can run the same commands without `--manual`.
 
 ## Until then
 
