@@ -16,3 +16,16 @@ export const sessionCookieOptions = {
   secure: process.env.NODE_ENV === 'production',
   maxAge: 60 * 60 * 24 * 30,
 }
+
+export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30
+
+// supabase-js writes its own 400-day default for the cookies it stores the
+// session and the PKCE verifier in, and `cookieOptions.maxAge` alone does not
+// override it (measured on production: the verifier cookie still came back
+// with 400 days). The cookie adapters call this before writing, so the
+// lifetime is ours. A deletion arrives as maxAge 0 and is passed through
+// untouched, otherwise signing out would leave the cookie behind.
+export function withSessionMaxAge<T extends { maxAge?: number; expires?: Date }>(options: T) {
+  if (typeof options.maxAge === 'number' && options.maxAge <= 0) return options
+  return { ...options, maxAge: SESSION_MAX_AGE_SECONDS, expires: undefined }
+}

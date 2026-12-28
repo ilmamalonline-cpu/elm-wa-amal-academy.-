@@ -11,7 +11,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import type { Database } from '@/types/database'
-import { sessionCookieOptions } from '@/lib/supabase/cookie-options'
+import { sessionCookieOptions, withSessionMaxAge } from '@/lib/supabase/cookie-options'
 
 export async function createClient() {
   const cookieStore = await cookies()
@@ -28,7 +28,7 @@ export async function createClient() {
         setAll(cookiesToSet) {
           try {
             cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options)
+              cookieStore.set(name, value, withSessionMaxAge(options))
             )
           } catch {
             // setAll was called from a Server Component during render,
