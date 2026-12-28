@@ -50,8 +50,11 @@ export function TeacherInviteForm({ locale, emailConfirmed = false }: { locale: 
   async function register(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setBusy(true); setError(''); setNotice('')
+    // Same rule as the family signup: the confirmation URL must match the
+    // allow-listed callback exactly, so the post-confirmation destination
+    // travels in a short-lived cookie instead of a query string.
     const callback = new URL('/auth/callback', browserSiteOrigin())
-    callback.searchParams.set('next', '/teacher-invite?confirmed=1')
+    document.cookie = `academy_post_confirm=${encodeURIComponent('/teacher-invite?confirmed=1')}; path=/; max-age=900; samesite=lax`
     const { data, error: signUpError } = await supabase.auth.signUp({
       email: email.trim().toLowerCase(),
       password,

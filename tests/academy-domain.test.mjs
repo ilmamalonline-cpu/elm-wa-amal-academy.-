@@ -117,6 +117,13 @@ test('PKCE confirmation callbacks exchange codes and reject cross-origin destina
   assert.match(teacher, /emailRedirectTo: callback\.toString\(\)/)
   assert.match(teacher, /teacher-invite\?confirmed=1/)
   assert.match(teacher, /Reopen the original invitation link/)
+  // The confirmation URL must match the allow-listed callback exactly: a
+  // `?next=` query makes Supabase fall back to the site root, the code never
+  // reaches /auth/callback, and the visitor stays signed out after confirming.
+  assert.doesNotMatch(register, /searchParams\.set\('next'/)
+  assert.doesNotMatch(teacher, /searchParams\.set\('next'/)
+  assert.match(callback, /academy_post_confirm/)
+  assert.match(teacher, /academy_post_confirm/)
 })
 
 test('registration trigger migration explicitly rebinds the reviewed owner-only trigger', async () => {

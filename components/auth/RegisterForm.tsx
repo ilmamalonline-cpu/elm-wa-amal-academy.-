@@ -25,8 +25,11 @@ export function RegisterForm({ locale }: { locale: Locale }) {
     setError('')
     const supabase = createClient()
     const cleanEmail = normalizeEmail(email)
+    // Keep the confirmation URL byte-for-byte equal to the allow-listed
+    // callback. Supabase only honours a redirect that matches the allow list
+    // exactly, so a `?next=` query falls back to the site root and the PKCE
+    // code is never exchanged. The callback already defaults to /dashboard.
     const callback = new URL('/auth/callback', browserSiteOrigin())
-    callback.searchParams.set('next', '/dashboard')
     const { data, error: signUpError } = await supabase.auth.signUp({
       email: cleanEmail,
       password,
