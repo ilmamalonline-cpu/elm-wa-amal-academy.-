@@ -32,7 +32,9 @@ export function sessionsLabel(locale: 'ar' | 'en'): string {
 export const MONTHLY_PRICE_EGP = 650
 
 /** Session length, identical for both markets. */
-export const SESSION_MINUTES_AR = '45–60 دقيقة'
+// Written with words rather than "45–60": a bare numeric range flips inside
+// right-to-left text and reads as 60–45 on screen.
+export const SESSION_MINUTES_AR = 'من 45 إلى 60 دقيقة'
 export const SESSION_MINUTES_EN = '45–60 minutes'
 
 export type Market = 'eg' | 'gulf'

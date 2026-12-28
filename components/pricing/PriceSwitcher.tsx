@@ -72,7 +72,7 @@ export function PriceSwitcher({ locale, defaultMarket, whatsappUrl }: Props) {
 
       <ul className="mt-5 space-y-2 text-sm leading-7 text-ink-soft">
         <li>• {ar ? `${SESSIONS_PER_MONTH} حصص فردية داخل Zoom` : `${SESSIONS_PER_MONTH} individual sessions in Zoom`}</li>
-        <li>• {ar ? `${minutes} للحصة` : `${minutes} per session`}</li>
+        <li>• {ar ? `مدة الحصة ${minutes}` : `${minutes} per session`}</li>
         <li>• {ar ? 'حساب وليّ أمر واحد لكل أسرة' : 'One guardian account per family'}</li>
         <li>• {ar ? 'المواعيد ونتائج الجلسات في مكان واحد' : 'Schedules and outcomes in one place'}</li>
       </ul>
