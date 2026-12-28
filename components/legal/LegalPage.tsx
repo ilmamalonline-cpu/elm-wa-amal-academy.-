@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { LanguageToggle } from '@/components/layout/LanguageToggle'
-import { ACADEMY_WHATSAPP_DISPLAY, ACADEMY_WHATSAPP_URL } from '@/lib/academy/contact'
+import { ACADEMY_WHATSAPP_DISPLAY, ACADEMY_WHATSAPP_TEL, ACADEMY_WHATSAPP_URL } from '@/lib/academy/contact'
 import { legalUpdatedLabel, type LegalDocument } from '@/lib/academy/legal'
 import type { Locale } from '@/lib/i18n/config'
 
@@ -32,7 +32,7 @@ export function LegalPage({ locale, document }: { locale: Locale; document: Lega
             <a href={ACADEMY_WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="font-bold text-sidr-700 underline decoration-gold-500 underline-offset-4">
               {ar ? 'واتساب' : 'WhatsApp'}
             </a>{' '}
-            <bdi dir="ltr">{ACADEMY_WHATSAPP_DISPLAY}</bdi>
+            <a href={`tel:${ACADEMY_WHATSAPP_TEL}`} className="font-semibold text-sidr-700 underline decoration-gold-500 underline-offset-4"><bdi dir="ltr">{ACADEMY_WHATSAPP_DISPLAY}</bdi></a>
           </p>
         </article>
       </div>

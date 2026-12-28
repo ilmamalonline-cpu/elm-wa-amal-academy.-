@@ -11,3 +11,6 @@
 
 export const ACADEMY_WHATSAPP_URL = 'https://wa.link/lhspfv'
 export const ACADEMY_WHATSAPP_DISPLAY = '+20 112 181 2422'
+// The same number in the form a phone dialler wants, so the number people read
+// is also the number they can tap.
+export const ACADEMY_WHATSAPP_TEL = '+201121812422'

@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { getLocale } from '@/lib/i18n/server'
 import { LanguageToggle } from '@/components/layout/LanguageToggle'
 import { SoundWaveMark } from '@/components/ui/SoundWaveMark'
-import { ACADEMY_WHATSAPP_DISPLAY, ACADEMY_WHATSAPP_URL } from '@/lib/academy/contact'
+import { ACADEMY_WHATSAPP_DISPLAY, ACADEMY_WHATSAPP_TEL, ACADEMY_WHATSAPP_URL } from '@/lib/academy/contact'
 import { monthlyPriceLabel, sessionsLabel } from '@/lib/academy/pricing'
 
 export default async function HomePage() {
@@ -64,7 +64,7 @@ export default async function HomePage() {
             <h1 className="mt-6 max-w-3xl font-display text-3xl font-bold leading-tight text-sidr-900 sm:text-5xl">{ar ? 'أكاديمية علم وعمل لتعليم القرآن الكريم' : 'Elm wa Amal Academy — Quran learning'}</h1>
             <p className="mt-6 max-w-2xl text-lg leading-8 text-ink-soft">{ar ? 'أكاديمية شاملة، والتجويد برنامجها الرئيسي. مساحة آمنة لوليّ الأمر لتنظيم ملفات أطفاله ومواعيدهم ومتابعتهم مع المعلم، وتفاصيل الدرس ومواده تظلّ بين المعلم والأسرة داخل Zoom.' : 'A full academy, with Tajweed as its main programme. A secure place for guardians to manage children’s profiles, schedules and progress with the teacher; lesson materials stay between the teacher and family in Zoom.'}</p>
             <div className="mt-8 flex flex-wrap gap-3"><Link href="/register" className="btn-primary">{ar ? 'ابدأ بحساب وليّ الأمر' : 'Start with a guardian account'}</Link><Link href="/login" className="btn-secondary">{ar ? 'لديّ حساب بالفعل' : 'I already have an account'}</Link></div>
-            <p className="mt-5 text-sm leading-7 text-ink-soft">{ar ? 'عندك سؤال قبل التسجيل؟ ' : 'A question before you register? '}<a href={ACADEMY_WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="font-bold text-sidr-700 underline decoration-gold-500 underline-offset-4">{ar ? 'كلّمنا على واتساب' : 'Message us on WhatsApp'}</a> <span className="whitespace-nowrap"><bdi dir="ltr" className="font-semibold text-sidr-900">{ACADEMY_WHATSAPP_DISPLAY}</bdi></span></p>
+            <p className="mt-5 text-sm leading-7 text-ink-soft">{ar ? 'عندك سؤال قبل التسجيل؟ ' : 'A question before you register? '}<a href={ACADEMY_WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="font-bold text-sidr-700 underline decoration-gold-500 underline-offset-4">{ar ? 'كلّمنا على واتساب' : 'Message us on WhatsApp'}</a> <span className="whitespace-nowrap"><a href={`tel:${ACADEMY_WHATSAPP_TEL}`} className="font-semibold text-sidr-900 underline decoration-gold-500 underline-offset-4"><bdi dir="ltr">{ACADEMY_WHATSAPP_DISPLAY}</bdi></a></span></p>
             <p className="mt-5 text-sm font-medium text-sidr-700">{ar ? 'حساب وليّ أمر واحد — حساب الطالب اختياري وبإشراف الأسرة — لا تُخزَّن مواد الدروس' : 'One guardian account — student logins are optional and guardian-controlled — no lesson materials stored'}</p>
           </div>
           <div id="how" className="relative rounded-[2rem] border border-gold-300 bg-sidr-900 p-7 text-white shadow-card-hover sm:p-10">
@@ -124,7 +124,7 @@ export default async function HomePage() {
 
       <footer className="bg-white px-5 py-7 text-center text-sm text-ink-soft">
         <p>{ar ? 'أكاديمية علم وعمل لتعليم القرآن الكريم' : 'Elm wa Amal Academy — Quran learning'}</p>
-        <p className="mt-2">© {new Date().getFullYear()} <span className="mx-1 text-gold-600">·</span><a href={ACADEMY_WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="font-semibold text-sidr-700 underline decoration-gold-500 underline-offset-4">{ar ? 'واتساب' : 'WhatsApp'}</a> <bdi dir="ltr">{ACADEMY_WHATSAPP_DISPLAY}</bdi></p>
+        <p className="mt-2">© {new Date().getFullYear()} <span className="mx-1 text-gold-600">·</span><a href={ACADEMY_WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="font-semibold text-sidr-700 underline decoration-gold-500 underline-offset-4">{ar ? 'واتساب' : 'WhatsApp'}</a> <a href={`tel:${ACADEMY_WHATSAPP_TEL}`} className="font-semibold text-sidr-700 underline decoration-gold-500 underline-offset-4"><bdi dir="ltr">{ACADEMY_WHATSAPP_DISPLAY}</bdi></a></p>
         <p className="mt-2 space-x-3">
           <Link href="/privacy" className="font-semibold text-sidr-700 underline decoration-gold-500 underline-offset-4">{ar ? 'سياسة الخصوصية' : 'Privacy policy'}</Link>
           <span className="text-gold-600">·</span>
