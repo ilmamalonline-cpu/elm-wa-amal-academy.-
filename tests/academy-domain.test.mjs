@@ -109,7 +109,8 @@ test('verified existing owners bootstrap admin access independently of guardian 
 
 test('PKCE confirmation callbacks exchange codes and reject cross-origin destinations', async () => {
   const callback = await readFile(resolve(root, 'app/auth/callback/route.ts'), 'utf8')
-  const register = await readFile(resolve(root, 'components/auth/RegisterForm.tsx'), 'utf8')
+  // Guardian sign-up calls our own route, which builds the confirmation link.
+  const register = await readFile(resolve(root, 'app/api/signup/route.ts'), 'utf8')
   const teacher = await readFile(resolve(root, 'components/auth/TeacherInviteForm.tsx'), 'utf8')
   assert.match(callback, /exchangeCodeForSession\(code\)/)
   assert.match(callback, /destination\.origin === origin/)

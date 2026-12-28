@@ -3,10 +3,18 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { createClient } from '@/lib/supabase/client'
-import { CONSENT_VERSION, normalizeEmail, type Locale } from '@/lib/academy/domain'
-import { browserSiteOrigin } from '@/lib/academy/site-url'
+import { normalizeEmail, type Locale } from '@/lib/academy/domain'
 import { Alert } from '@/components/ui/Alert'
+
+type SignupResponse = {
+  ok?: boolean
+  needsConfirmation?: boolean
+  signedIn?: boolean
+  guardianProfile?: boolean
+  error?: string
+  reason?: 'cooldown' | 'window'
+  retryAfterSeconds?: number
+}
 
 export function RegisterForm({ locale }: { locale: Locale }) {
   const ar = locale === 'ar'
@@ -18,6 +26,9 @@ export function RegisterForm({ locale }: { locale: Locale }) {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  // Seconds left before the server will accept another attempt from this
+  // device. Counted down locally so the button tells the truth while it waits.
+  const [retryIn, setRetryIn] = useState(0)
   // Cheap bot defence, no third-party service: a field a person never fills,
   // and a minimum time between the first render and the submit.
   const [trap, setTrap] = useState('')
@@ -27,9 +38,15 @@ export function RegisterForm({ locale }: { locale: Locale }) {
   useEffect(() => {
     startedAt.current = Date.now()
   }, [])
+  useEffect(() => {
+    if (retryIn <= 0) return
+    const timer = setTimeout(() => setRetryIn((seconds) => Math.max(0, seconds - 1)), 1000)
+    return () => clearTimeout(timer)
+  }, [retryIn])
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (retryIn > 0) return
     const elapsed = startedAt.current === 0 ? MIN_FILL_MS : Date.now() - startedAt.current
     if (trap.trim() !== '' || elapsed < MIN_FILL_MS) {
       // Silently drop: a person cannot submit this fast, and telling a bot why
@@ -40,48 +57,73 @@ export function RegisterForm({ locale }: { locale: Locale }) {
     setBusy(true)
     setMessage('')
     setError('')
-    const supabase = createClient()
-    const cleanEmail = normalizeEmail(email)
-    // Keep the confirmation URL byte-for-byte equal to the allow-listed
-    // callback. Supabase only honours a redirect that matches the allow list
-    // exactly, so a `?next=` query falls back to the site root and the PKCE
-    // code is never exchanged. The callback already defaults to /dashboard.
-    const callback = new URL('/auth/callback', browserSiteOrigin())
-    const { data, error: signUpError } = await supabase.auth.signUp({
-      email: cleanEmail,
-      password,
-      options: { data: { display_name: name.trim(), locale, consent_version: CONSENT_VERSION }, emailRedirectTo: callback.toString() },
-    })
-    if (signUpError) {
-      const text = signUpError.message.toLowerCase()
-      setError(text.includes('owner_only') || text.includes('registration_owner_only')
+    let response: Response
+    try {
+      response = await fetch('/api/signup', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          name: name.trim(),
+          email: normalizeEmail(email),
+          password,
+          locale,
+          consent,
+          website: trap,
+          elapsedMs: elapsed,
+        }),
+      })
+    } catch {
+      setError(ar ? 'تعذّر إنشاء الحساب. راجع البيانات وحاول مرة أخرى.' : 'Account creation failed. Check the details and try again.')
+      setBusy(false)
+      return
+    }
+    const result = (await response.json().catch(() => ({}))) as SignupResponse
+
+    if (response.status === 429) {
+      const seconds = typeof result.retryAfterSeconds === 'number' && result.retryAfterSeconds > 0 ? result.retryAfterSeconds : 60
+      setRetryIn(seconds)
+      setError(result.reason === 'window'
+        ? (ar
+            ? `تم إيقاف التسجيل من هذا الجهاز مؤقتًا بعد عدد كبير من المحاولات. جرّب تاني بعد ${Math.max(1, Math.ceil(seconds / 60))} دقيقة، أو كلّمنا على واتساب لو محتاج مساعدة.`
+            : `Sign-up from this device is paused for now after too many attempts. Try again in ${Math.max(1, Math.ceil(seconds / 60))} minute(s), or message us on WhatsApp if you need help.`)
+        : (ar
+            ? `محاولات التسجيل من هذا الجهاز كثيرة في وقت قصير. جرّب تاني بعد ${seconds} ثانية، أو كلّمنا على واتساب لو محتاج مساعدة.`
+            : `Too many sign-up attempts from this device in a short time. Try again in ${seconds} second(s), or message us on WhatsApp if you need help.`))
+      setBusy(false)
+      return
+    }
+
+    if (!response.ok) {
+      setError(result.error === 'owner_only'
         ? (ar ? 'التسجيل في هذه المعاينة متاح لبريد المالك فقط.' : 'Registration in this preview is limited to the owner email.')
-        : text.includes('already registered') || text.includes('already exists')
+        : result.error === 'exists'
           ? (ar ? 'هذا البريد مسجّل بالفعل. جرّب تسجيل الدخول.' : 'This email is already registered. Try signing in.')
           : (ar ? 'تعذّر إنشاء الحساب. راجع البيانات وحاول مرة أخرى.' : 'Account creation failed. Check the details and try again.'))
       setBusy(false)
       return
     }
-    if (!data.session || !data.user) {
+
+    if (result.needsConfirmation) {
       setMessage(ar ? 'تحقّق من بريدك لتأكيد الحساب، ثم سجّل الدخول لإكمال ملف الأسرة.' : 'Check your email to confirm the account, then sign in to finish the family profile.')
       setBusy(false)
       return
     }
-    const { error: guardianError } = await supabase.from('academy_guardians').upsert({
-      id: data.user.id,
-      display_name: name.trim(),
-      locale,
-      consent_version: CONSENT_VERSION,
-      consented_at: new Date().toISOString(),
-    }, { onConflict: 'id' })
-    if (guardianError) {
+
+    if (result.guardianProfile === false) {
       setError(ar ? 'تم إنشاء الحساب، لكن لم يكتمل ملف وليّ الأمر. سجّل الدخول وحاول مجددًا.' : 'Account created, but the guardian profile did not finish. Sign in and try again.')
       setBusy(false)
       return
     }
+
     router.replace('/dashboard')
     router.refresh()
   }
+
+  const submitLabel = busy
+    ? (ar ? 'جارٍ إنشاء الحساب…' : 'Creating account…')
+    : retryIn > 0
+      ? (ar ? `حاول تاني بعد ${retryIn} ثانية` : `Try again in ${retryIn}s`)
+      : (ar ? 'إنشاء حساب وليّ الأمر' : 'Create guardian account')
 
   return <form onSubmit={handleSubmit} className="space-y-5">
     {process.env.NEXT_PUBLIC_ACADEMY_PREVIEW === 'true' && <p className="rounded-xl border border-gold-300 bg-gold-100 p-3 text-sm leading-6 text-gold-700">{ar ? 'بيئة معاينة خاصة: التسجيل الحقيقي مقيّد ببريد المالك.' : 'Private preview: real sign-up is limited to the owner email.'}</p>}
@@ -95,7 +137,7 @@ export function RegisterForm({ locale }: { locale: Locale }) {
     <label className="flex items-start gap-3 rounded-xl border border-mist-dark bg-parchment p-4 text-sm leading-6 text-ink-soft"><input type="checkbox" required checked={consent} onChange={(event) => setConsent(event.target.checked)} className="mt-1 accent-sidr-700" /><span>{ar ? 'أوافق على إنشاء حساب وليّ أمر واستخدام بيانات الأسرة لإدارة الملفات والمواعيد ونتائج الجلسات، وأقرأ ' : 'I agree to create a guardian account and use family data to manage profiles, schedules and session outcomes, and I have read the '}<Link href="/privacy" className="font-bold text-sidr-700 underline decoration-gold-500 underline-offset-4">{ar ? 'سياسة الخصوصية' : 'privacy policy'}</Link>{ar ? ' و' : ' and the '}<Link href="/terms" className="font-bold text-sidr-700 underline decoration-gold-500 underline-offset-4">{ar ? 'شروط الاستخدام' : 'terms of use'}</Link>{'.'}</span></label>
     {error && <Alert tone="danger">{error}</Alert>}
     {message && <Alert tone="success">{message}</Alert>}
-    <button className="btn-primary w-full" aria-busy={busy} disabled={busy || !consent} type="submit">{busy ? (ar ? 'جارٍ إنشاء الحساب…' : 'Creating account…') : (ar ? 'إنشاء حساب وليّ الأمر' : 'Create guardian account')}</button>
+    <button className="btn-primary w-full" aria-busy={busy} disabled={busy || !consent || retryIn > 0} type="submit">{submitLabel}</button>
     <p className="text-center text-xs leading-5 text-ink-soft">{ar ? 'الأطفال لا ينشئون حسابات ولا يسجّلون الدخول بأنفسهم.' : 'Children do not create accounts or sign in independently.'}</p>
   </form>
 }

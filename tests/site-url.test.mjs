@@ -55,12 +55,12 @@ test('a server route prefers configuration, then the caller origin, then its own
 })
 
 test('links that leave the browser are built from the resolver, never from window.location.origin', () => {
-  for (const path of ['components/auth/RegisterForm.tsx', 'components/auth/TeacherInviteForm.tsx', 'components/dashboard/AdminWorkspace.tsx']) {
+  for (const path of ['components/auth/TeacherInviteForm.tsx', 'components/dashboard/AdminWorkspace.tsx']) {
     const source = read(path)
     assert.match(source, /browserSiteOrigin\(\)/, path)
     assert.doesNotMatch(source, /window\.location\.origin/, path)
   }
-  for (const path of ['app/api/student-recovery/route.ts', 'app/api/student-invite/route.ts']) {
+  for (const path of ['app/api/student-recovery/route.ts', 'app/api/student-invite/route.ts', 'app/api/signup/route.ts']) {
     const source = read(path)
     assert.match(source, /requestSiteOrigin\(request\)/, path)
     assert.doesNotMatch(source, /new URL\(request\.url\)\.origin/, path)
