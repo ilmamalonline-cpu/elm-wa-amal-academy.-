@@ -48,7 +48,7 @@ function callerKey(request: Request): string {
   return createHash('sha256').update(`academy-signup:${address}`).digest('hex').slice(0, 32)
 }
 
-function limited(reason: 'cooldown' | 'window', retryAfterSeconds: number) {
+function limited(reason: 'cooldown' | 'window' | 'provider', retryAfterSeconds: number) {
   return NextResponse.json(
     { error: 'limited', reason, retryAfterSeconds },
     { status: 429, headers: { 'Retry-After': String(retryAfterSeconds) } },
@@ -109,8 +109,13 @@ export async function POST(request: Request) {
     if (text.includes('already registered') || text.includes('already exists')) {
       return NextResponse.json({ ok: true, needsConfirmation: true })
     }
-    if (text.includes('rate limit') || text.includes('too many')) {
-      return limited('window', 60)
+    // Supabase's own per-address resend cooldown arrives as
+    // over_email_send_rate_limit with the wait spelled out in the message
+    // ("you can only request this after 21 seconds"). Passing that number on
+    // is the difference between an honest wait and a dead end.
+    if (text.includes('rate limit') || text.includes('over_email_send') || text.includes('only request this after')) {
+      const seconds = Number(error.message.match(/(\d+)\s*second/i)?.[1] ?? 0)
+      return limited('provider', seconds > 0 ? seconds : 60)
     }
     return NextResponse.json({ error: 'failed' }, { status: 502 })
   }

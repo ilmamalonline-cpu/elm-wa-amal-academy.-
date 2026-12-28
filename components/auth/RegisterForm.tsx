@@ -12,7 +12,7 @@ type SignupResponse = {
   signedIn?: boolean
   guardianProfile?: boolean
   error?: string
-  reason?: 'cooldown' | 'window'
+  reason?: 'cooldown' | 'window' | 'provider'
   retryAfterSeconds?: number
 }
 
@@ -82,7 +82,11 @@ export function RegisterForm({ locale }: { locale: Locale }) {
     if (response.status === 429) {
       const seconds = typeof result.retryAfterSeconds === 'number' && result.retryAfterSeconds > 0 ? result.retryAfterSeconds : 60
       setRetryIn(seconds)
-      setError(result.reason === 'window'
+      setError(result.reason === 'provider'
+        ? (ar
+            ? `بعتنالك رسالة تأكيد قبل شوية. استنى ${seconds} ثانية قبل ما تطلب واحدة تانية، ولو مش لاقيها في البريد كلّمنا على واتساب.`
+            : `A confirmation email went out a moment ago. Wait ${seconds} second(s) before asking for another, and message us on WhatsApp if it never arrives.`)
+        : result.reason === 'window'
         ? (ar
             ? `تم إيقاف التسجيل من هذا الجهاز مؤقتًا بعد عدد كبير من المحاولات. جرّب تاني بعد ${Math.max(1, Math.ceil(seconds / 60))} دقيقة، أو كلّمنا على واتساب لو محتاج مساعدة.`
             : `Sign-up from this device is paused for now after too many attempts. Try again in ${Math.max(1, Math.ceil(seconds / 60))} minute(s), or message us on WhatsApp if you need help.`)
