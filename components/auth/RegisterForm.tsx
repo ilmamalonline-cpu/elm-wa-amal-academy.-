@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
@@ -21,12 +21,17 @@ export function RegisterForm({ locale }: { locale: Locale }) {
   // Cheap bot defence, no third-party service: a field a person never fills,
   // and a minimum time between the first render and the submit.
   const [trap, setTrap] = useState('')
-  const startedAt = useRef<number>(Date.now())
+  // Set after mount: reading the clock during render is impure.
+  const startedAt = useRef<number>(0)
   const MIN_FILL_MS = 2500
+  useEffect(() => {
+    startedAt.current = Date.now()
+  }, [])
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (trap.trim() !== '' || Date.now() - startedAt.current < MIN_FILL_MS) {
+    const elapsed = startedAt.current === 0 ? MIN_FILL_MS : Date.now() - startedAt.current
+    if (trap.trim() !== '' || elapsed < MIN_FILL_MS) {
       // Silently drop: a person cannot submit this fast, and telling a bot why
       // would only help it.
       setError(ar ? 'تعذّر إنشاء الحساب. راجع البيانات وحاول مرة أخرى.' : 'Account creation failed. Check the details and try again.')
