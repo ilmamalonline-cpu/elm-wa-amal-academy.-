@@ -34,13 +34,17 @@ const hourly = createRateLimiter(MAX_PER_WINDOW, WINDOW_MS)
 
 // The address is hashed before it is used as a key, so the process never keeps
 // a list of visitor IPs in memory.
+//
+// Only `x-forwarded-for` is trusted: Vercel replaces it with the visitor's real
+// address, while a `x-real-ip` header sent by the visitor reaches the function
+// untouched. Measured on this deployment on 2026-12-28: a request carrying
+// `x-real-ip: 198.51.100.9` got its own fresh budget, and one carrying
+// `x-forwarded-for: 1.2.3.4, 5.6.7.8` was counted against the real address.
+// Keying on the visitor's own header would let one person rotate it and skip
+// the limit entirely.
 function callerKey(request: Request): string {
-  const real = request.headers.get('x-real-ip')?.trim()
-  const chain = (request.headers.get('x-forwarded-for') ?? '')
-    .split(',')
-    .map((part) => part.trim())
-    .filter(Boolean)
-  const address = real || chain[chain.length - 1] || 'unknown'
+  const forwarded = request.headers.get('x-forwarded-for') ?? ''
+  const address = forwarded.split(',').map((part) => part.trim()).filter(Boolean)[0] ?? 'unknown'
   return createHash('sha256').update(`academy-signup:${address}`).digest('hex').slice(0, 32)
 }
 

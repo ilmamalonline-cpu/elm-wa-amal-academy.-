@@ -29,8 +29,10 @@ test('sign-up is limited per address with a short cooldown and a polite message'
   const form = await read('components/auth/RegisterForm.tsx')
   assert.match(route, /createRateLimiter\(1, COOLDOWN_MS\)/)
   assert.match(route, /createRateLimiter\(MAX_PER_WINDOW, WINDOW_MS\)/)
-  assert.match(route, /x-real-ip/)
+  // Only the platform-set header is trusted; a visitor-supplied x-real-ip is
+  // ignored so the key cannot be rotated to skip the limit.
   assert.match(route, /x-forwarded-for/)
+  assert.doesNotMatch(route, /headers\.get\('x-real-ip'\)/)
   // The visitor address is hashed before it is used as a key.
   assert.match(route, /createHash\('sha256'\)/)
   assert.match(route, /'Retry-After'/)
