@@ -133,13 +133,19 @@ test('the landing page carries the approved promise and slogan', () => {
   assert.match(page, /أكاديمية شاملة/)
 })
 
-test('the price is one constant, shown without a checkout', () => {
+test('the prices are two constants, shown without a checkout', () => {
   const pricing = read('lib/academy/pricing.ts')
   assert.match(pricing, /MONTHLY_PRICE_USD = 49/)
+  assert.match(pricing, /MONTHLY_PRICE_EGP = 650/)
   assert.match(pricing, /SESSIONS_PER_MONTH = 8/)
-  // shown where the decision is made
-  assert.match(read('app/page.tsx'), /monthlyPriceLabel\(locale\)/)
-  assert.match(read('app/register/page.tsx'), /monthlyPriceLabel\('ar'\)/)
+  // The published plan is the same in both markets; only the price differs.
+  assert.match(pricing, /SESSION_MINUTES_AR/)
+  assert.match(pricing, /resolveMarket/)
+  // shown where the decision is made, and the market decides which price
+  assert.match(read('app/page.tsx'), /PriceSwitcher/)
+  assert.match(read('app/page.tsx'), /resolveMarket\(marketParam, country\)/)
+  assert.match(read('app/register/page.tsx'), /monthlyPriceText\(market, 'ar'\)/)
+  assert.match(read('app/register/page.tsx'), /resolveMarket\(marketParam/)
   // the platform takes no payments, so nothing may look like one
   for (const rel of ['app/page.tsx', 'app/register/page.tsx']) {
     assert.doesNotMatch(read(rel), /(buy|checkout|pay now|ادفع الآن|شراء الآن)/i, `${rel} must not offer a payment action`)

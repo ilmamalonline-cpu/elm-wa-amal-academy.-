@@ -163,7 +163,7 @@ export const terms: Record<'ar' | 'en', LegalDocument> = {
       {
         heading: 'الاشتراك والدفع',
         body: [
-          'الاشتراك الشهري ٤٩ دولارًا أمريكيًا مقابل ٨ حصص فردية.',
+          'الاشتراك الشهري 650 ج.م في مصر، أو 49 دولارًا أمريكيًا في الخليج وخارج مصر، مقابل 8 حصص فردية مدة كل حصة من 45 إلى 60 دقيقة.',
           'الدفع يُرتَّب مع الأكاديمية خارج المنصة، ولا تُدخل بيانات بطاقة في الموقع.',
         ],
       },
@@ -218,7 +218,7 @@ export const terms: Record<'ar' | 'en', LegalDocument> = {
       {
         heading: 'Subscription and payment',
         body: [
-          'The monthly subscription is 49 USD for 8 individual sessions.',
+          'The monthly subscription is 650 EGP in Egypt, or 49 USD in the Gulf and elsewhere, for 8 individual sessions of 45 to 60 minutes each.',
           'Payment is arranged with the academy outside the platform, and no card details are entered on the site.',
         ],
       },

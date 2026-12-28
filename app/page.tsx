@@ -1,13 +1,22 @@
 import Link from 'next/link'
+import { headers } from 'next/headers'
 import { getLocale } from '@/lib/i18n/server'
 import { LanguageToggle } from '@/components/layout/LanguageToggle'
 import { SoundWaveMark } from '@/components/ui/SoundWaveMark'
 import { ACADEMY_WHATSAPP_DISPLAY, ACADEMY_WHATSAPP_TEL, ACADEMY_WHATSAPP_URL } from '@/lib/academy/contact'
-import { monthlyPriceLabel, sessionsLabel } from '@/lib/academy/pricing'
+import { resolveMarket, type Market } from '@/lib/academy/pricing'
+import { PriceSwitcher } from '@/components/pricing/PriceSwitcher'
 
-export default async function HomePage() {
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ market?: string }> }) {
   const locale = await getLocale()
   const ar = locale === 'ar'
+
+  // Which price to show first. A ?market=eg|gulf link wins (useful for campaigns
+  // and for checking both states); otherwise the Vercel country header decides,
+  // and Egypt is the only country that gets the EGP price by default.
+  const { market: marketParam } = await searchParams
+  const country = (await headers()).get('x-vercel-ip-country') ?? ''
+  const defaultMarket: Market = resolveMarket(marketParam, country)
   const features = ar
     ? [
         ['وليّ الأمر يدير الحساب', 'حساب واحد لوليّ الأمر لإدارة ملفات أطفاله ومتابعة مواعيدهم. حساب الطالب اختياري، ولا يُنشئه الطفل بنفسه.'],
@@ -98,27 +107,19 @@ export default async function HomePage() {
         <div className="grid gap-8 lg:grid-cols-[1fr_.85fr] lg:items-center">
           <div>
             <p className="text-sm font-bold text-gold-700">{ar ? 'الاشتراك' : 'Enrolment'}</p>
-            <h2 className="mt-2 font-display text-3xl font-bold text-sidr-900">{ar ? 'سعر واحد واضح' : 'One clear price'}</h2>
+            <h2 className="mt-2 font-display text-3xl font-bold text-sidr-900">{ar ? 'سعر واضح حسب بلدك' : 'One clear price for your country'}</h2>
             <p className="mt-4 max-w-xl leading-8 text-ink-soft">
-              {ar ? 'اشتراك شهري يشمل حصصًا فردية مباشرة مع المعلم داخل Zoom، ومتابعة المواعيد ونتائج الجلسات من حساب وليّ الأمر. لا رسوم تسجيل ولا التزام طويل.' : 'A monthly subscription covering individual live sessions with the teacher in Zoom, with schedules and session outcomes in the guardian account. No registration fee and no long commitment.'}
+              {ar ? 'اشتراك شهري واحد: ٨ حصص فردية مباشرة مع المعلم داخل Zoom، مدة الحصة ٤٥ إلى ٦٠ دقيقة، ومتابعة المواعيد ونتائج الجلسات من حساب وليّ الأمر. لا رسوم تسجيل ولا التزام طويل.' : 'One monthly subscription: 8 individual live sessions with the teacher in Zoom, 45 to 60 minutes each, with schedules and session outcomes in the guardian account. No registration fee and no long commitment.'}
+            </p>
+            <p className="mt-4 max-w-xl text-sm leading-7 text-ink-soft">
+              {ar ? 'السعر يختلف بحسب البلد لأن تكلفة التدريس تختلف: مصر بالجنيه، والخليج وخارج مصر بالدولار. اختر بلدك في البطاقة.' : 'The price differs by country because teaching costs differ: Egypt in Egyptian pounds, the Gulf and elsewhere in US dollars. Choose your country in the card.'}
             </p>
             <p className="mt-4 text-sm leading-7 text-ink-soft">
               {ar ? 'الدفع يُرتَّب مع الأكاديمية بعد إنشاء الحساب؛ المنصة لا تحصّل مبالغ إلكترونيًا. ' : 'Payment is arranged with the academy after the account is created; the platform does not take payments online. '}
               <a href={ACADEMY_WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="font-bold text-sidr-700 underline decoration-gold-500 underline-offset-4">{ar ? 'اسأل على واتساب' : 'Ask on WhatsApp'}</a>
             </p>
           </div>
-          <div className="card relative overflow-hidden p-7 sm:p-8">
-            <span className="absolute end-0 top-0 h-1.5 w-full bg-gradient-to-l from-gold-500 via-gold-300 to-sidr-600" />
-            <p className="mt-5 font-display text-4xl font-bold text-sidr-900">
-              {monthlyPriceLabel(locale)}<span className="ms-2 font-body text-base font-semibold text-ink-soft">{ar ? '/ شهريًا' : '/ month'}</span>
-            </p>
-            <ul className="mt-5 space-y-2 text-sm leading-7 text-ink-soft">
-              <li>{ar ? `• ${sessionsLabel('ar')} داخل Zoom` : `• ${sessionsLabel('en')} in Zoom`}</li>
-              <li>{ar ? '• حساب وليّ أمر واحد لكل أسرة' : '• One guardian account per family'}</li>
-              <li>{ar ? '• المواعيد ونتائج الجلسات في مكان واحد' : '• Schedules and outcomes in one place'}</li>
-            </ul>
-            <Link href="/register" className="btn-primary mt-6 w-full">{ar ? 'ابدأ بحساب وليّ الأمر' : 'Start with a guardian account'}</Link>
-          </div>
+          <PriceSwitcher locale={locale} defaultMarket={defaultMarket} whatsappUrl={ACADEMY_WHATSAPP_URL} />
         </div>
       </section>
 
