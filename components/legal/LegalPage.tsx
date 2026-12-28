@@ -16,14 +16,14 @@ export function LegalPage({ locale, document }: { locale: Locale; document: Lega
           <LanguageToggle locale={locale} />
         </div>
         <article className="card p-7 sm:p-10">
-          <h1 className="font-display text-3xl font-bold text-sidr-900">{document.title}</h1>
+          <h1 className="text-start font-display text-3xl font-bold text-sidr-900">{document.title}</h1>
           <p className="mt-2 text-sm font-semibold text-gold-700">{legalUpdatedLabel(locale)}</p>
-          <p className="mt-4 leading-8 text-ink-soft">{document.intro}</p>
+          <p className="mt-4 text-start leading-8 text-ink-soft [text-align-last:start] [text-justify:inter-word] text-justify">{document.intro}</p>
           {document.sections.map((section) => (
             <section key={section.heading} className="mt-7">
               <h2 className="font-display text-xl font-bold text-sidr-900">{section.heading}</h2>
               {section.body.map((paragraph) => (
-                <p key={paragraph} className="mt-2 leading-8 text-ink-soft">{paragraph}</p>
+                <p key={paragraph} className="mt-2 text-start leading-8 text-ink-soft [text-align-last:start] [text-justify:inter-word] text-justify">{paragraph}</p>
               ))}
             </section>
           ))}
