@@ -80,7 +80,15 @@ export function AdminWorkspace({ locale }: { locale: Locale }) {
       const token = createInvitationToken()
       const tokenHash = await hashInvitationToken(token)
       const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
-      const { error: insertError } = await supabase.from('academy_teacher_invites').insert({ invited_email: invitedEmail, display_name: displayName, token_hash: tokenHash, created_by: userId, expires_at: expiresAt })
+      // The invitation is created by a server-side function: it checks the
+      // admin, stores the hash, and returns only what the panel shows. The
+      // table itself is not readable by a signed-in user.
+      const { error: insertError } = await supabase.rpc('academy_create_teacher_invite', {
+        p_invited_email: invitedEmail,
+        p_display_name: displayName,
+        p_token_hash: tokenHash,
+        p_expires_at: expiresAt,
+      })
       if (insertError) throw insertError
       const link = new URL('/teacher-invite', browserSiteOrigin())
       link.hash = new URLSearchParams({ token }).toString()

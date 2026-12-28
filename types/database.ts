@@ -41,6 +41,7 @@ export type Database = {
       academy_guardian_session_summaries: { Args: { p_child_id: string; p_offset?: number }; Returns: Pick<IndividualLesson, 'id' | 'child_id' | 'subject' | 'starts_at' | 'ends_at' | 'time_zone' | 'status' | 'outcome' | 'follow_up_note'>[] }
       academy_teacher_roster: { Args: Record<string, never>; Returns: { child_id: string; child_name: string; scheduled_lessons: number }[] }
       academy_accept_teacher_invite: { Args: { p_token: string; p_time_zone?: string }; Returns: boolean }
+      academy_create_teacher_invite: { Args: { p_invited_email: string; p_display_name: string; p_token_hash: string; p_expires_at: string }; Returns: { id: string; invited_email: string; display_name: string; created_at: string; expires_at: string; accepted_at: string | null }[] }
     }
     Enums: Record<string, never>
     CompositeTypes: Record<string, never>
