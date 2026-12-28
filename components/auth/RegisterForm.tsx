@@ -96,9 +96,7 @@ export function RegisterForm({ locale }: { locale: Locale }) {
     if (!response.ok) {
       setError(result.error === 'owner_only'
         ? (ar ? 'التسجيل في هذه المعاينة متاح لبريد المالك فقط.' : 'Registration in this preview is limited to the owner email.')
-        : result.error === 'exists'
-          ? (ar ? 'هذا البريد مسجّل بالفعل. جرّب تسجيل الدخول.' : 'This email is already registered. Try signing in.')
-          : (ar ? 'تعذّر إنشاء الحساب. راجع البيانات وحاول مرة أخرى.' : 'Account creation failed. Check the details and try again.'))
+        : (ar ? 'تعذّر إنشاء الحساب. راجع البيانات وحاول مرة أخرى.' : 'Account creation failed. Check the details and try again.'))
       setBusy(false)
       return
     }

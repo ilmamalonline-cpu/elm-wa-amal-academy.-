@@ -102,8 +102,12 @@ export async function POST(request: Request) {
     if (text.includes('owner_only') || text.includes('registration_owner_only')) {
       return NextResponse.json({ error: 'owner_only' }, { status: 403 })
     }
+    // A registered address gets the same answer as a new one: telling the
+    // visitor "this email exists" would let anyone test whether a parent has
+    // an account here. Supabase still does the right thing for the person who
+    // owns the address (a fresh confirmation email is not sent twice).
     if (text.includes('already registered') || text.includes('already exists')) {
-      return NextResponse.json({ error: 'exists' }, { status: 409 })
+      return NextResponse.json({ ok: true, needsConfirmation: true })
     }
     if (text.includes('rate limit') || text.includes('too many')) {
       return limited('window', 60)
