@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { CONSENT_VERSION, normalizeEmail, type Locale } from '@/lib/academy/domain'
@@ -17,9 +18,20 @@ export function RegisterForm({ locale }: { locale: Locale }) {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  // Cheap bot defence, no third-party service: a field a person never fills,
+  // and a minimum time between the first render and the submit.
+  const [trap, setTrap] = useState('')
+  const startedAt = useRef<number>(Date.now())
+  const MIN_FILL_MS = 2500
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (trap.trim() !== '' || Date.now() - startedAt.current < MIN_FILL_MS) {
+      // Silently drop: a person cannot submit this fast, and telling a bot why
+      // would only help it.
+      setError(ar ? 'تعذّر إنشاء الحساب. راجع البيانات وحاول مرة أخرى.' : 'Account creation failed. Check the details and try again.')
+      return
+    }
     setBusy(true)
     setMessage('')
     setError('')
@@ -71,7 +83,11 @@ export function RegisterForm({ locale }: { locale: Locale }) {
     <div><label htmlFor="guardian-name" className="field-label">{ar ? 'اسم وليّ الأمر' : 'Guardian name'}</label><input id="guardian-name" className="input-field" autoComplete="name" required maxLength={200} value={name} onChange={(event) => setName(event.target.value)} /></div>
     <div><label htmlFor="guardian-email" className="field-label">{ar ? 'البريد الإلكتروني' : 'Email address'}</label><input id="guardian-email" className="input-field" type="email" dir="ltr" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} /></div>
     <div><label htmlFor="guardian-password" className="field-label">{ar ? 'كلمة المرور (8 أحرف على الأقل)' : 'Password (at least 8 characters)'}</label><input id="guardian-password" className="input-field" type="password" dir="ltr" minLength={8} autoComplete="new-password" required value={password} onChange={(event) => setPassword(event.target.value)} /></div>
-    <label className="flex items-start gap-3 rounded-xl border border-mist-dark bg-parchment p-4 text-sm leading-6 text-ink-soft"><input type="checkbox" required checked={consent} onChange={(event) => setConsent(event.target.checked)} className="mt-1 accent-sidr-700" /><span>{ar ? 'أوافق على إنشاء حساب وليّ أمر واستخدام بيانات الأسرة لإدارة الملفات والمواعيد ونتائج الجلسات.' : 'I agree to create a guardian account and use family data to manage profiles, schedules and session outcomes.'}</span></label>
+    <div aria-hidden="true" className="absolute h-0 w-0 overflow-hidden opacity-0">
+      <label htmlFor="guardian-website">Website</label>
+      <input id="guardian-website" name="website" tabIndex={-1} autoComplete="off" value={trap} onChange={(event) => setTrap(event.target.value)} />
+    </div>
+    <label className="flex items-start gap-3 rounded-xl border border-mist-dark bg-parchment p-4 text-sm leading-6 text-ink-soft"><input type="checkbox" required checked={consent} onChange={(event) => setConsent(event.target.checked)} className="mt-1 accent-sidr-700" /><span>{ar ? 'أوافق على إنشاء حساب وليّ أمر واستخدام بيانات الأسرة لإدارة الملفات والمواعيد ونتائج الجلسات، وأقرأ ' : 'I agree to create a guardian account and use family data to manage profiles, schedules and session outcomes, and I have read the '}<Link href="/privacy" className="font-bold text-sidr-700 underline decoration-gold-500 underline-offset-4">{ar ? 'سياسة الخصوصية' : 'privacy policy'}</Link>{ar ? ' و' : ' and the '}<Link href="/terms" className="font-bold text-sidr-700 underline decoration-gold-500 underline-offset-4">{ar ? 'شروط الاستخدام' : 'terms of use'}</Link>{'.'}</span></label>
     {error && <Alert tone="danger">{error}</Alert>}
     {message && <Alert tone="success">{message}</Alert>}
     <button className="btn-primary w-full" aria-busy={busy} disabled={busy || !consent} type="submit">{busy ? (ar ? 'جارٍ إنشاء الحساب…' : 'Creating account…') : (ar ? 'إنشاء حساب وليّ الأمر' : 'Create guardian account')}</button>

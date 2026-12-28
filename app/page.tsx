@@ -125,6 +125,11 @@ export default async function HomePage() {
       <footer className="bg-white px-5 py-7 text-center text-sm text-ink-soft">
         <p>{ar ? 'أكاديمية علم وعمل لتعليم القرآن الكريم' : 'Elm wa Amal Academy — Quran learning'}</p>
         <p className="mt-2">© {new Date().getFullYear()} <span className="mx-1 text-gold-600">·</span><a href={ACADEMY_WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="font-semibold text-sidr-700 underline decoration-gold-500 underline-offset-4">{ar ? 'واتساب' : 'WhatsApp'}</a> <bdi dir="ltr">{ACADEMY_WHATSAPP_DISPLAY}</bdi></p>
+        <p className="mt-2 space-x-3">
+          <Link href="/privacy" className="font-semibold text-sidr-700 underline decoration-gold-500 underline-offset-4">{ar ? 'سياسة الخصوصية' : 'Privacy policy'}</Link>
+          <span className="text-gold-600">·</span>
+          <Link href="/terms" className="font-semibold text-sidr-700 underline decoration-gold-500 offset-4">{ar ? 'شروط الاستخدام' : 'Terms of use'}</Link>
+        </p>
       </footer>
     </main>
   )

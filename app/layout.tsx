@@ -22,25 +22,42 @@ const tajawal = Tajawal({
 
 const siteOrigin = process.env.NEXT_PUBLIC_SITE_URL?.trim() || 'http://localhost:3000'
 
-export const metadata: Metadata = {
-  metadataBase: new URL(siteOrigin),
-  title: {
-    default: 'أكاديمية علم وعمل لتعليم القرآن الكريم',
-    template: '%s | أكاديمية علم وعمل',
-  },
-  description:
-    'أكاديمية شاملة لتعليم القرآن الكريم، والتجويد برنامجها الرئيسي — حفظ وتلاوة ونور البيان، مع حساب واحد لوليّ الأمر لمتابعة أطفاله.',
-  applicationName: 'Elm wa Amal Academy',
-  alternates: { canonical: '/' },
-  openGraph: {
-    type: 'website',
-    siteName: 'أكاديمية علم وعمل لتعليم القرآن الكريم',
-    title: 'أكاديمية علم وعمل لتعليم القرآن الكريم',
-    description:
-      'أكاديمية شاملة لتعليم القرآن الكريم، والتجويد برنامجها الرئيسي. حساب واحد لوليّ الأمر لإدارة ملفات أطفاله ومواعيدهم ونتائج جلساتهم.',
-    locale: 'ar_EG',
-  },
-  robots: { index: true, follow: true },
+export async function generateMetadata(): Promise<Metadata> {
+  // The site is bilingual behind a cookie, so the metadata has to follow the
+  // same locale as the page instead of being fixed to Arabic.
+  const locale = await getLocale()
+  const ar = locale === 'ar'
+  const title = ar ? 'أكاديمية علم وعمل لتعليم القرآن الكريم' : 'Elm wa Amal Academy — Quran learning'
+  const description = ar
+    ? 'أكاديمية شاملة لتعليم القرآن الكريم، والتجويد برنامجها الرئيسي — حفظ وتلاوة ونور البيان، مع حساب واحد لوليّ الأمر لمتابعة أطفاله.'
+    : 'A Quran academy where Tajweed is the main programme: memorisation, recitation and Nur al-Bayan, with one guardian account to follow each child.'
+  const ogImage = '/og/academy-1200x630.png'
+  return {
+    metadataBase: new URL(siteOrigin),
+    title: {
+      default: title,
+      template: ar ? '%s | أكاديمية علم وعمل' : '%s | Elm wa Amal Academy',
+    },
+    description,
+    applicationName: 'Elm wa Amal Academy',
+    alternates: { canonical: '/' },
+    openGraph: {
+      type: 'website',
+      siteName: title,
+      title,
+      description,
+      locale: ar ? 'ar_EG' : 'en_US',
+      alternateLocale: [ar ? 'en_US' : 'ar_EG'],
+      images: [{ url: ogImage, width: 1200, height: 630, alt: title }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [ogImage],
+    },
+    robots: { index: true, follow: true },
+  }
 }
 
 export const viewport: Viewport = {
