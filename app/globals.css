@@ -18,7 +18,7 @@
   --color-sidr-50: #f1f7f4;
 
   /* ---- Accent: Masjid Gold (sparingly — CTAs, achievements) ---- */
-  --color-gold-700: #9c7a1f;
+  --color-gold-700: #7f6419; /* small text: 4.5:1 or better on white, parchment and gold-100 */
   --color-gold-600: #bf9b30;
   --color-gold-500: #d4b753;
   --color-gold-300: #e8d49a;
@@ -31,6 +31,10 @@
   --color-ink-soft: #4a554f;
   --color-mist: #eaf0ec;
   --color-mist-dark: #d3ded7;
+
+  /* ---- Control boundaries (3:1 or better, WCAG 1.4.11) ---- */
+  --color-control-border: #7f9388;
+  --color-focus-ring: #9c7a1f;
 
   /* ---- Status ---- */
   --color-success: #2d7a63;
@@ -114,7 +118,7 @@ body {
 
 /* Visible keyboard focus ring everywhere — accessibility floor */
 :focus-visible {
-  outline: 2px solid var(--color-gold-600);
+  outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
   border-radius: 4px;
 }
@@ -140,7 +144,7 @@ body {
     transition: background-color 0.2s ease, box-shadow 0.2s ease, transform 0.1s ease;
   }
   .btn-primary:hover {
-    background-color: var(--color-sidr-600);
+    background-color: #2b755f;
     box-shadow: var(--shadow-gold-glow);
   }
   .btn-primary:active {
@@ -171,7 +175,7 @@ body {
   .input-field {
     width: 100%;
     background-color: #ffffff;
-    border: 1.5px solid var(--color-mist-dark);
+    border: 1.5px solid var(--color-control-border);
     border-radius: var(--radius-button);
     padding: 0.65rem 1rem;
     color: var(--color-ink);

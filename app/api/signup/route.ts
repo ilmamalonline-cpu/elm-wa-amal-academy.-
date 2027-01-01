@@ -4,9 +4,13 @@ import { createClient } from '@/lib/supabase/server'
 import { createRateLimiter } from '@/lib/academy/rate-limit'
 import { CONSENT_VERSION, normalizeEmail, type Locale } from '@/lib/academy/domain'
 import { requestSiteOrigin } from '@/lib/academy/site-url'
+import { isPasswordTooLong } from '@/lib/academy/student-auth'
+import { isForeignBrowserRequest, readJsonObject } from '@/lib/academy/api-request'
 
-// Guardian sign-up goes through this route instead of calling Supabase from
-// the browser, so the limit below cannot be skipped by editing the page.
+// Guardian sign-up from this app's form goes through this route, so the limit
+// below applies to the form and to replays of it. It does NOT cover a caller
+// that uses the public anon key against Supabase Auth directly: only Supabase's
+// own rate limits and CAPTCHA setting protect that path.
 //
 // The limit is deliberately gentle, because a real guardian may mistype a
 // password or resend a confirmation: one attempt per 20 seconds from the same
@@ -56,18 +60,16 @@ function limited(reason: 'cooldown' | 'window' | 'provider', retryAfterSeconds: 
 }
 
 export async function POST(request: Request) {
+  if (isForeignBrowserRequest(request)) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
+
   const key = callerKey(request)
   const cool = cooldown.check(key)
   if (!cool.allowed) return limited('cooldown', cool.retryAfterSeconds)
   const cap = hourly.check(key)
   if (!cap.allowed) return limited('window', cap.retryAfterSeconds)
 
-  let body: Record<string, unknown> = {}
-  try {
-    body = (await request.json()) as Record<string, unknown>
-  } catch {
-    return NextResponse.json({ error: 'invalid' }, { status: 400 })
-  }
+  // A body that is not a JSON object fails the field checks below.
+  const body = await readJsonObject(request)
 
   const name = typeof body.name === 'string' ? body.name.trim() : ''
   const email = typeof body.email === 'string' ? normalizeEmail(body.email) : ''
@@ -82,7 +84,7 @@ export async function POST(request: Request) {
   }
   if (name.length < 1 || name.length > 200) return NextResponse.json({ error: 'invalid' }, { status: 400 })
   if (email.length > 320 || !EMAIL_PATTERN.test(email)) return NextResponse.json({ error: 'invalid' }, { status: 400 })
-  if (password.length < 8 || password.length > 200) return NextResponse.json({ error: 'invalid' }, { status: 400 })
+  if (password.length < 8 || isPasswordTooLong(password)) return NextResponse.json({ error: 'invalid' }, { status: 400 })
 
   const supabase = await createClient()
   // Byte-for-byte equal to the allow-listed callback: Supabase only honours a

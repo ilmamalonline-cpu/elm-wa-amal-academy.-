@@ -6,6 +6,13 @@ export const USERNAME_PATTERN = /^[a-z0-9][a-z0-9._-]{3,23}$/
 export const GUARDIAN_REQUIRED_UNDER_AGE = 13
 export const STUDENT_INTERNAL_EMAIL_DOMAIN = 'students.elmwaamal.invalid'
 export const MIN_STUDENT_PASSWORD_LENGTH = 10
+// Supabase Auth hashes with bcrypt and refuses passwords over 72 bytes, which
+// is about 36 Arabic letters. Accepting more only fails later, unexplained.
+export const MAX_PASSWORD_BYTES = 72
+
+export function isPasswordTooLong(password: string): boolean {
+  return new TextEncoder().encode(password).length > MAX_PASSWORD_BYTES
+}
 
 export type StudentAccountStatus = 'pending' | 'active' | 'suspended' | 'revoked'
 

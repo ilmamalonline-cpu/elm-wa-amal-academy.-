@@ -40,7 +40,6 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     description,
     applicationName: 'Elm wa Amal Academy',
-    alternates: { canonical: '/' },
     openGraph: {
       type: 'website',
       siteName: title,

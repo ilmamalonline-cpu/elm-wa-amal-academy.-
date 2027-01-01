@@ -32,6 +32,7 @@ export function StudentLoginCard({ locale, childId, childName, birthYear, initia
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [copied, setCopied] = useState(false)
+  const [retryAction, setRetryAction] = useState<StatusAction | null>(null)
 
   useEffect(() => {
     if (initialState) return
@@ -53,7 +54,7 @@ export function StudentLoginCard({ locale, childId, childName, birthYear, initia
   }, [childId, initialState])
 
   function reset() {
-    setError(''); setNotice(''); setCopied(false); setLink('')
+    setError(''); setNotice(''); setCopied(false); setLink(''); setRetryAction(null)
   }
 
   async function createInvitation() {
@@ -108,6 +109,8 @@ export function StudentLoginCard({ locale, childId, childName, birthYear, initia
 
   async function changeStatus(action: StatusAction) {
     if (busy) return
+    // A failed retry must leave the retry button where it was.
+    const retrying = retryAction === action
     setBusy(true); reset()
     try {
       const response = await fetch('/api/student-status', {
@@ -118,17 +121,25 @@ export function StudentLoginCard({ locale, childId, childName, birthYear, initia
       const data: { error?: string; status?: StudentAccountStatus; sessionsRevoked?: boolean } = await response.json().catch(() => ({}))
       if (!response.ok) {
         setError(statusErrorMessage(STATUS_ERRORS.has(data.error ?? '') ? (data.error as 'failed') : 'failed', locale))
+        if (retrying) setRetryAction(action)
         setBusy(false)
         return
       }
       setStatus((data.status ?? status) as Status)
-      setNotice(action === 'suspend'
-        ? (data.sessionsRevoked
+      if (data.sessionsRevoked) {
+        setNotice(action === 'suspend'
           ? (ar ? 'تم إيقاف الحساب وإلغاء جلساته.' : 'The login is suspended and its sessions were revoked.')
-          : (ar ? 'تم إيقاف الحساب. الجلسة المفتوحة تُقطع عند انتهاء صلاحيتها.' : 'The login is suspended. An open session ends when its token expires.'))
-        : (ar ? 'تمت إعادة تفعيل الحساب.' : 'The login is active again.'))
+          : (ar ? 'تمت إعادة تفعيل الحساب.' : 'The login is active again.'))
+      } else {
+        // The status changed but the Auth ban did not follow it.
+        setRetryAction(action)
+        setError(action === 'suspend'
+          ? (ar ? 'أُوقف الدخول باسم المستخدم، لكن الجلسة المفتوحة لم تُلغَ. أعد المحاولة.' : 'Username sign-in is blocked, but open sessions were not revoked. Try again.')
+          : (ar ? 'تغيّرت الحالة، لكن رفع الحظر لم يكتمل ولن يتمكن الطالب من الدخول. أعد المحاولة.' : 'The status changed, but the block was not lifted, so the student cannot sign in yet. Try again.'))
+      }
     } catch {
       setError(statusErrorMessage('failed', locale))
+      if (retrying) setRetryAction(action)
     }
     setBusy(false)
   }
@@ -206,7 +217,7 @@ export function StudentLoginCard({ locale, childId, childName, birthYear, initia
 
     {link && <div className="mt-4 rounded-xl border border-gold-300 bg-gold-100/60 p-4">
       <p className="text-sm font-semibold text-gold-700">{linkKind === 'invite' ? (ar ? 'رابط الدعوة' : 'Invitation link') : (ar ? 'رابط الاستعادة' : 'Recovery link')}</p>
-      <input className="input-field mt-2 text-xs" dir="ltr" readOnly value={link} onFocus={(event) => event.target.select()} />
+      <input className="input-field mt-2 text-xs" dir="ltr" readOnly value={link} aria-label={linkKind === 'invite' ? (ar ? 'رابط الدعوة' : 'Invitation link') : (ar ? 'رابط الاستعادة' : 'Recovery link')} onFocus={(event) => event.target.select()} />
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <button type="button" className="btn-secondary px-3 py-2 text-sm" onClick={() => void copyLink()}>
           {copied ? (ar ? 'نُسخ' : 'Copied') : (ar ? 'نسخ الرابط' : 'Copy link')}
@@ -220,6 +231,9 @@ export function StudentLoginCard({ locale, childId, childName, birthYear, initia
     </div>}
 
     {error && <Alert tone="danger">{error}</Alert>}
+    {retryAction && <button type="button" className="btn-secondary mt-3 px-3 py-2 text-sm" disabled={busy} onClick={() => void changeStatus(retryAction)}>
+      {ar ? 'إعادة المحاولة' : 'Try again'}
+    </button>}
     {notice && <Alert tone="success">{notice}</Alert>}
   </div>
 }

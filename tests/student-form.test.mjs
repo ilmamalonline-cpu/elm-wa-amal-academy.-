@@ -35,7 +35,7 @@ test('rate limiting shows a wait instead of a credential error', () => {
 
 test('activation errors separate a bad link from a bad password', () => {
   assert.match(studentActivationErrorMessage({ status: 400, code: 'Invalid or expired invitation.' }, 'en'), /invalid or has expired/)
-  assert.match(studentActivationErrorMessage({ status: 400, code: 'Password must be 10 to 128 characters.' }, 'en'), /10 to 128/)
+  assert.match(studentActivationErrorMessage({ status: 400, code: 'Password must be at least 10 characters and at most 72 bytes.' }, 'en'), /10 to 72/)
   assert.match(studentActivationErrorMessage({ status: 500 }, 'en'), /Try again/)
 })
 

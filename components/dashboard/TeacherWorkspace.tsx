@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { formatLessonTime, outcomeLabel, subjectLabel, type Locale, type LessonOutcome } from '@/lib/academy/domain'
 import { Alert } from '@/components/ui/Alert'
+import { orderForTeacher, uniqueById } from '@/lib/academy/lessons'
 
 type TeacherRow = { id: string; display_name: string; time_zone: string; status: 'active' | 'suspended' }
 type RosterRow = { child_id: string; child_name: string; scheduled_lessons: number }
@@ -20,6 +21,7 @@ export function TeacherWorkspace({ locale }: { locale: Locale }) {
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [now, setNow] = useState<number | null>(null)
+  const [loadFailed, setLoadFailed] = useState(false)
 
   // `quiet` re-reads after a save without blanking the workspace: the teacher
   // keeps their scroll position and the session they were filling in.
@@ -27,15 +29,29 @@ export function TeacherWorkspace({ locale }: { locale: Locale }) {
     if (!options?.quiet) setLoading(true); setError('')
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) { setLoading(false); return }
-    const [{ data: teacherRow }, { data: rosterRows }, { data: lessonRows, error: lessonError }] = await Promise.all([
+    const nowIso = new Date().toISOString()
+    const mine = () => supabase.from('academy_individual_lessons').select('id,child_id,subject,starts_at,ends_at,time_zone,status,outcome,follow_up_note').eq('teacher_id', user.id)
+    const [teacherResult, rosterResult, waiting, upcoming, history] = await Promise.all([
       supabase.from('academy_teachers').select('id,display_name,time_zone,status').eq('id', user.id).maybeSingle(),
       supabase.rpc('academy_teacher_roster'),
-      supabase.from('academy_individual_lessons').select('id,child_id,subject,starts_at,ends_at,time_zone,status,outcome,follow_up_note').eq('teacher_id', user.id).order('starts_at', { ascending: true }).limit(50),
+      // Asked for separately so an unrecorded session can never age out of the list.
+      mine().eq('status', 'scheduled').is('outcome', null).lt('ends_at', nowIso).order('starts_at', { ascending: true }).limit(50),
+      mine().gte('ends_at', nowIso).order('starts_at', { ascending: true }).limit(50),
+      mine().lt('ends_at', nowIso).order('starts_at', { ascending: false }).limit(50),
     ])
-    setTeacher(teacherRow)
-    setRoster(rosterRows ?? [])
-    setLessons(lessonRows ?? [])
-    if (lessonError) setError(ar ? 'تعذّر تحميل الجلسات.' : 'Could not load sessions.')
+    // A failed read is not the same as "this account is not a teacher".
+    if (teacherResult.error) {
+      if (options?.quiet) setError(ar ? 'تعذّر تحديث البيانات.' : 'Could not refresh the data.')
+      else setLoadFailed(true)
+      setLoading(false)
+      return
+    }
+    setLoadFailed(false)
+    setTeacher(teacherResult.data)
+    setRoster(rosterResult.data ?? [])
+    const rows: LessonRow[] = [...(waiting.data ?? []), ...(upcoming.data ?? []), ...(history.data ?? [])]
+    setLessons(orderForTeacher(uniqueById(rows), Date.now()))
+    if (rosterResult.error || waiting.error || upcoming.error || history.error) setError(ar ? 'تعذّر تحميل بعض الجلسات أو الأسماء.' : 'Could not load some sessions or names.')
     setLoading(false)
   }, [ar, supabase])
 
@@ -54,8 +70,10 @@ export function TeacherWorkspace({ locale }: { locale: Locale }) {
     const followUp = String(form.get('follow_up_note') ?? '').trim()
     if (!['attended_completed', 'attended_incomplete', 'absent'].includes(outcome)) return
     setBusyId(lesson.id); setError(''); setNotice('')
-    const { error: updateError } = await supabase.from('academy_individual_lessons').update({ outcome, follow_up_note: followUp }).eq('id', lesson.id).eq('teacher_id', teacher?.id ?? '')
-    if (updateError) setError(ar ? 'تعذّر حفظ النتيجة. تأكد أن الجلسة ما زالت مجدولة.' : 'Could not save the outcome. Check that the session is still scheduled.')
+    // An update filtered out by row level security is not an error, so the
+    // changed row is read back before claiming that anything was saved.
+    const { data: updated, error: updateError } = await supabase.from('academy_individual_lessons').update({ outcome, follow_up_note: followUp }).eq('id', lesson.id).eq('teacher_id', teacher?.id ?? '').select('id')
+    if (updateError || !updated?.length) setError(ar ? 'تعذّر حفظ النتيجة. تأكد أن الجلسة ما زالت مجدولة.' : 'Could not save the outcome. Check that the session is still scheduled.')
     else { setNotice(ar ? 'تم حفظ نتيجة الجلسة.' : 'Session outcome saved.'); await load({ quiet: true }) }
     setBusyId('')
   }
@@ -65,6 +83,7 @@ export function TeacherWorkspace({ locale }: { locale: Locale }) {
     <div className="skeleton h-9 w-56" />
     <div className="grid gap-6 lg:grid-cols-[.75fr_1.25fr]"><div className="skeleton h-64" /><div className="skeleton h-64" /></div>
   </div>
+  if (loadFailed) return <div className="card mx-auto max-w-xl space-y-4 p-7"><Alert tone="danger">{ar ? 'تعذّر تحميل مساحة المعلم. تحقّق من الاتصال وأعد المحاولة.' : 'Could not load the teacher workspace. Check your connection and try again.'}</Alert><button type="button" className="btn-primary" onClick={() => void load()}>{ar ? 'إعادة المحاولة' : 'Try again'}</button></div>
   if (!teacher) return <div className="card mx-auto max-w-xl p-7"><h1 className="font-display text-2xl font-bold text-sidr-900">{ar ? 'حساب المعلم غير مفعّل' : 'Teacher account not active'}</h1><p className="mt-3 leading-7 text-ink-soft">{ar ? 'تواصل مع مسؤول الأكاديمية عبر القناة المعتادة لتفعيل الدعوة.' : 'Contact the academy administrator through your usual channel to activate an invitation.'}</p></div>
 
   const rosterById = new Map(roster.map((row) => [row.child_id, row.child_name]))
@@ -73,7 +92,7 @@ export function TeacherWorkspace({ locale }: { locale: Locale }) {
     {error && <Alert tone="danger">{error}</Alert>}{notice && <Alert tone="success">{notice}</Alert>}
     <section className="grid gap-6 lg:grid-cols-[.75fr_1.25fr]">
       <div className="card p-6"><h2 className="font-display text-xl font-bold text-sidr-900">{ar ? 'الأطفال المسندون' : 'Assigned children'}</h2><div className="mt-4 space-y-3">{roster.length ? roster.map((row) => <article key={row.child_id} className="rounded-xl border border-mist-dark bg-white p-4"><strong className="text-sidr-900">{row.child_name}</strong><p className="mt-1 text-sm text-ink-soft">{row.scheduled_lessons} {ar ? 'جلسة مجدولة' : 'scheduled sessions'}</p></article>) : <p className="rounded-xl bg-parchment p-4 text-sm text-ink-soft">{ar ? 'لا توجد إسنادات نشطة بعد.' : 'No active assignments yet.'}</p>}</div></div>
-      <div className="card p-6"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-display text-xl font-bold text-sidr-900">{ar ? 'الجلسات' : 'Sessions'}</h2><span className="text-xs font-semibold text-gold-700">{ar ? 'المواد وروابط Zoom خارج المنصة' : 'Materials and Zoom links stay outside the platform'}</span></div><div className="mt-4 space-y-4">{lessons.length ? lessons.map((lesson) => <article key={lesson.id} className="rounded-xl border border-mist-dark bg-white p-4"><div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-sidr-900">{rosterById.get(lesson.child_id) ?? (ar ? 'طفل مسند' : 'Assigned child')}</strong><span className="badge-gold">{subjectLabel(lesson.subject, locale)}</span></div><p className="mt-2 text-sm text-ink-soft">{formatLessonTime(lesson.starts_at, locale, lesson.time_zone)} — {outcomeLabel(lesson.outcome, locale)}</p>{lesson.status === 'scheduled' && (now === null || new Date(lesson.ends_at).getTime() > now) && <p className="mt-4 rounded-lg bg-parchment px-3 py-2 text-sm text-ink-soft">{ar ? 'تُتاح النتيجة بعد انتهاء الجلسة.' : 'Outcome entry becomes available after the session ends.'}</p>}{lesson.status === 'scheduled' && now !== null && new Date(lesson.ends_at).getTime() <= now && <form onSubmit={(event) => void updateOutcome(event, lesson)} className="mt-4 grid gap-3"><label className="text-sm font-medium text-sidr-900">{ar ? 'نتيجة الجلسة' : 'Session outcome'}<select className="input-field mt-1" name="outcome" defaultValue={lesson.outcome ?? 'attended_completed'}><option value="attended_completed">{ar ? 'حضر وأكمل الجلسة' : 'Attended and completed'}</option><option value="attended_incomplete">{ar ? 'حضر ويحتاج متابعة' : 'Attended; follow-up needed'}</option><option value="absent">{ar ? 'لم يحضر' : 'Absent'}</option></select></label><label className="text-sm font-medium text-sidr-900">{ar ? 'ملاحظة متابعة عامة (دون مواد الدرس)' : 'General follow-up note (no lesson materials)'}<textarea className="input-field mt-1 min-h-20" name="follow_up_note" defaultValue={lesson.follow_up_note} maxLength={500} /></label><button className="btn-primary justify-self-start" disabled={busyId === lesson.id}>{busyId === lesson.id ? (ar ? 'جارٍ الحفظ…' : 'Saving…') : (ar ? 'حفظ النتيجة' : 'Save outcome')}</button></form>}</article>) : <p className="rounded-xl bg-parchment p-4 text-sm text-ink-soft">{ar ? 'لا توجد جلسات مقررة.' : 'No scheduled sessions.'}</p>}</div></div>
+      <div className="card p-6"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-display text-xl font-bold text-sidr-900">{ar ? 'الجلسات' : 'Sessions'}</h2><span className="text-xs font-semibold text-gold-700">{ar ? 'المواد وروابط Zoom خارج المنصة' : 'Materials and Zoom links stay outside the platform'}</span></div><div className="mt-4 space-y-4">{lessons.length ? lessons.map((lesson) => <article key={lesson.id} className="rounded-xl border border-mist-dark bg-white p-4"><div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-sidr-900">{rosterById.get(lesson.child_id) ?? (ar ? 'طفل مسند' : 'Assigned child')}</strong><span className="badge-gold">{subjectLabel(lesson.subject, locale)}</span></div><p className="mt-2 text-sm text-ink-soft">{formatLessonTime(lesson.starts_at, locale, lesson.time_zone)} <bdi dir="ltr">({lesson.time_zone})</bdi> — {outcomeLabel(lesson.outcome, locale)}</p>{lesson.status === 'scheduled' && (now === null || new Date(lesson.ends_at).getTime() > now) && <p className="mt-4 rounded-lg bg-parchment px-3 py-2 text-sm text-ink-soft">{ar ? 'تُتاح النتيجة بعد انتهاء الجلسة.' : 'Outcome entry becomes available after the session ends.'}</p>}{lesson.status === 'scheduled' && now !== null && new Date(lesson.ends_at).getTime() <= now && <form onSubmit={(event) => void updateOutcome(event, lesson)} className="mt-4 grid gap-3"><label className="text-sm font-medium text-sidr-900">{ar ? 'نتيجة الجلسة' : 'Session outcome'}<select className="input-field mt-1" name="outcome" defaultValue={lesson.outcome ?? 'attended_completed'}><option value="attended_completed">{ar ? 'حضر وأكمل الجلسة' : 'Attended and completed'}</option><option value="attended_incomplete">{ar ? 'حضر ويحتاج متابعة' : 'Attended; follow-up needed'}</option><option value="absent">{ar ? 'لم يحضر' : 'Absent'}</option></select></label><label className="text-sm font-medium text-sidr-900">{ar ? 'ملاحظة متابعة عامة (دون مواد الدرس)' : 'General follow-up note (no lesson materials)'}<textarea className="input-field mt-1 min-h-20" name="follow_up_note" defaultValue={lesson.follow_up_note} maxLength={500} /></label><button className="btn-primary justify-self-start" disabled={busyId === lesson.id}>{busyId === lesson.id ? (ar ? 'جارٍ الحفظ…' : 'Saving…') : (ar ? 'حفظ النتيجة' : 'Save outcome')}</button></form>}</article>) : <p className="rounded-xl bg-parchment p-4 text-sm text-ink-soft">{ar ? 'لا توجد جلسات مقررة.' : 'No scheduled sessions.'}</p>}</div></div>
     </section>
   </div>
 }

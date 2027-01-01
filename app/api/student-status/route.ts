@@ -3,13 +3,14 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { createRateLimiter } from '@/lib/academy/rate-limit'
 import type { StudentAccountStatus } from '@/lib/academy/student-auth'
 import { authorizeChild } from '@/lib/academy/child-access'
-import { decideStatusChange, type StatusAction } from '@/lib/academy/student-status'
+import { banResyncDuration, decideStatusChange, type StatusAction } from '@/lib/academy/student-status'
+import { isForeignBrowserRequest, readJsonObject } from '@/lib/academy/api-request'
 
 const limiter = createRateLimiter(12, 10 * 60 * 1000)
 
 export async function POST(request: Request) {
-  let body: { childId?: unknown; action?: unknown } = {}
-  try { body = await request.json() } catch { /* handled as invalid input */ }
+  if (isForeignBrowserRequest(request)) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
+  const body = await readJsonObject(request)
   const childId = typeof body.childId === 'string' ? body.childId.trim() : ''
   const action = body.action === 'suspend' || body.action === 'reactivate' ? (body.action as StatusAction) : null
   if (!childId || !action) return NextResponse.json({ error: 'forbidden' }, { status: 400 })
@@ -43,7 +44,15 @@ export async function POST(request: Request) {
     currentStatus: existing.status,
     action,
   })
-  if (!decision.allowed) return NextResponse.json({ error: decision.reason }, { status: 409 })
+  if (!decision.allowed) {
+    // The private status is already where the caller wants it. If an earlier
+    // ban or unban failed, this is the only way to apply it.
+    const resync = banResyncDuration(decision.reason, existing.status, action)
+    if (!resync) return NextResponse.json({ error: decision.reason }, { status: 409 })
+    const { error: resyncError } = await service.auth.admin.updateUserById(existing.auth_user_id, { ban_duration: resync })
+    if (resyncError) return NextResponse.json({ error: 'failed' }, { status: 502 })
+    return NextResponse.json({ ok: true, status: existing.status, sessionsRevoked: true })
+  }
 
   // The private status blocks new sign-ins at once. Banning the Auth user stops
   // refresh-token use; an access token already issued lives until it expires,

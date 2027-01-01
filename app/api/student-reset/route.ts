@@ -2,15 +2,16 @@ import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { createRateLimiter } from '@/lib/academy/rate-limit'
 import { hashInvitationToken } from '@/lib/academy/domain'
-import { MIN_STUDENT_PASSWORD_LENGTH } from '@/lib/academy/student-auth'
+import { MIN_STUDENT_PASSWORD_LENGTH, isPasswordTooLong } from '@/lib/academy/student-auth'
+import { isForeignBrowserRequest, readJsonObject } from '@/lib/academy/api-request'
 
 const limiter = createRateLimiter(10, 10 * 60 * 1000)
 
 // Completes a password reset started by a guardian or admin. The token is
 // hashed and single-use; the password is set only through Supabase Auth.
 export async function POST(request: Request) {
-  let body: { token?: unknown; password?: unknown } = {}
-  try { body = await request.json() } catch { /* handled as invalid input */ }
+  if (isForeignBrowserRequest(request)) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
+  const body = await readJsonObject(request)
   const clientKey = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
 
   const verdict = limiter.check(`ip:${clientKey}`)
@@ -22,8 +23,8 @@ export async function POST(request: Request) {
   if (typeof token !== 'string' || token.length < 20 || token.length > 200) {
     return NextResponse.json({ error: 'Invalid or expired link.' }, { status: 400 })
   }
-  if (typeof password !== 'string' || password.length < MIN_STUDENT_PASSWORD_LENGTH || password.length > 128) {
-    return NextResponse.json({ error: `Password must be ${MIN_STUDENT_PASSWORD_LENGTH} to 128 characters.` }, { status: 400 })
+  if (typeof password !== 'string' || password.length < MIN_STUDENT_PASSWORD_LENGTH || isPasswordTooLong(password)) {
+    return NextResponse.json({ error: `Password must be at least ${MIN_STUDENT_PASSWORD_LENGTH} characters and at most 72 bytes.` }, { status: 400 })
   }
 
   let service
