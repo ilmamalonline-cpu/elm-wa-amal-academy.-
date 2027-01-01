@@ -4,12 +4,13 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { createRateLimiter } from '@/lib/academy/rate-limit'
 import { studentLogin } from '@/lib/academy/student-login'
 import type { StudentAccountStatus } from '@/lib/academy/student-auth'
+import { isForeignBrowserRequest, readJsonObject } from '@/lib/academy/api-request'
 
 const limiter = createRateLimiter(8, 10 * 60 * 1000)
 
 export async function POST(request: Request) {
-  let body: { username?: unknown; password?: unknown } = {}
-  try { body = await request.json() } catch { /* handled as invalid input */ }
+  if (isForeignBrowserRequest(request)) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
+  const body = await readJsonObject(request)
   const clientKey = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
   const supabase = await createClient()
 

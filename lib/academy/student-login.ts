@@ -1,4 +1,4 @@
-import { GENERIC_LOGIN_ERROR, MIN_STUDENT_PASSWORD_LENGTH, internalAuthEmail, isLoginAllowedStatus, normalizeUsername, validateUsername, type StudentAccountStatus } from './student-auth.ts'
+import { GENERIC_LOGIN_ERROR, MIN_STUDENT_PASSWORD_LENGTH, isPasswordTooLong, internalAuthEmail, isLoginAllowedStatus, normalizeUsername, validateUsername, type StudentAccountStatus } from './student-auth.ts'
 import type { RateLimiter } from './rate-limit.ts'
 
 export type ResolvedStudent = { authUserId: string; status: StudentAccountStatus } | null
@@ -66,8 +66,8 @@ export async function activateStudentAccount(
   if (!verdict.allowed) return { ok: false, status: 429, error: 'Too many attempts. Try again later.', retryAfterSeconds: verdict.retryAfterSeconds }
   const { token, password } = input
   if (typeof token !== 'string' || token.length < 20 || token.length > 200) return invalid
-  if (typeof password !== 'string' || password.length < MIN_STUDENT_PASSWORD_LENGTH || password.length > 128) {
-    return { ok: false, status: 400, error: `Password must be ${MIN_STUDENT_PASSWORD_LENGTH} to 128 characters.` }
+  if (typeof password !== 'string' || password.length < MIN_STUDENT_PASSWORD_LENGTH || isPasswordTooLong(password)) {
+    return { ok: false, status: 400, error: `Password must be at least ${MIN_STUDENT_PASSWORD_LENGTH} characters and at most 72 bytes.` }
   }
   const tokenHash = await deps.hash(token)
   const invite = await deps.peekInvitation(tokenHash)

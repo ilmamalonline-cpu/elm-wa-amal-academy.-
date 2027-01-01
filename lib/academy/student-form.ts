@@ -2,7 +2,7 @@
 // The client forms and the route handlers both speak these messages, so the
 // wording stays in one place and can be unit-tested without React.
 
-import { MIN_STUDENT_PASSWORD_LENGTH } from './student-auth.ts'
+import { MIN_STUDENT_PASSWORD_LENGTH, isPasswordTooLong } from './student-auth.ts'
 import type { Locale } from './domain.ts'
 
 export type ActivationPasswordCheck =
@@ -11,7 +11,7 @@ export type ActivationPasswordCheck =
 
 export function checkActivationPassword(password: string, confirmation: string): ActivationPasswordCheck {
   if (password.length < MIN_STUDENT_PASSWORD_LENGTH) return { ok: false, reason: 'too_short' }
-  if (password.length > 128) return { ok: false, reason: 'too_long' }
+  if (isPasswordTooLong(password)) return { ok: false, reason: 'too_long' }
   if (password !== confirmation) return { ok: false, reason: 'mismatch' }
   return { ok: true }
 }
@@ -19,7 +19,7 @@ export function checkActivationPassword(password: string, confirmation: string):
 export function activationPasswordMessage(reason: 'too_short' | 'too_long' | 'mismatch', locale: Locale): string {
   const ar = locale === 'ar'
   if (reason === 'mismatch') return ar ? 'كلمتا المرور غير متطابقتين.' : 'The two passwords do not match.'
-  if (reason === 'too_long') return ar ? 'كلمة المرور طويلة جدًا (١٢٨ حرفًا كحد أقصى).' : 'That password is too long (128 characters maximum).'
+  if (reason === 'too_long') return ar ? 'كلمة المرور طويلة جدًا (الحد ٧٢ حرفًا إنجليزيًا أو نحو ٣٦ حرفًا عربيًا).' : 'That password is too long (at most 72 Latin characters, about 36 Arabic letters).'
   return ar
     ? `كلمة المرور يجب ألا تقل عن ${MIN_STUDENT_PASSWORD_LENGTH} أحرف.`
     : `Use at least ${MIN_STUDENT_PASSWORD_LENGTH} characters.`
@@ -51,8 +51,8 @@ export function studentActivationErrorMessage(failure: FormFailure, locale: Loca
   if (failure.status === 400) {
     if ((failure.code ?? '').toLowerCase().includes('password')) {
       return ar
-        ? `كلمة المرور يجب أن تكون بين ${MIN_STUDENT_PASSWORD_LENGTH} و١٢٨ حرفًا.`
-        : `Password must be ${MIN_STUDENT_PASSWORD_LENGTH} to 128 characters.`
+        ? `كلمة المرور يجب أن تكون بين ${MIN_STUDENT_PASSWORD_LENGTH} و٧٢ حرفًا.`
+        : `Password must be ${MIN_STUDENT_PASSWORD_LENGTH} to 72 characters (fewer with Arabic letters).`
     }
     return ar ? 'رابط الدعوة غير صالح أو منتهي الصلاحية. اطلب دعوة جديدة.' : 'This invitation link is invalid or has expired. Ask for a new invitation.'
   }

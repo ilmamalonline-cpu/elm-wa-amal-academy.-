@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { headers } from 'next/headers'
 import { getLocale } from '@/lib/i18n/server'
@@ -6,6 +7,10 @@ import { SoundWaveMark } from '@/components/ui/SoundWaveMark'
 import { ACADEMY_WHATSAPP_DISPLAY, ACADEMY_WHATSAPP_TEL, ACADEMY_WHATSAPP_URL } from '@/lib/academy/contact'
 import { resolveMarket, type Market } from '@/lib/academy/pricing'
 import { PriceSwitcher } from '@/components/pricing/PriceSwitcher'
+
+// Set here, not in the root layout: a layout value is inherited by every page
+// and would declare each of them a duplicate of the home page.
+export const metadata: Metadata = { alternates: { canonical: '/' } }
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ market?: string }> }) {
   const locale = await getLocale()
@@ -129,7 +134,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         <p className="mt-2 space-x-3">
           <Link href="/privacy" className="font-semibold text-sidr-700 underline decoration-gold-500 underline-offset-4">{ar ? 'سياسة الخصوصية' : 'Privacy policy'}</Link>
           <span className="text-gold-600">·</span>
-          <Link href="/terms" className="font-semibold text-sidr-700 underline decoration-gold-500 offset-4">{ar ? 'شروط الاستخدام' : 'Terms of use'}</Link>
+          <Link href="/terms" className="font-semibold text-sidr-700 underline decoration-gold-500 underline-offset-4">{ar ? 'شروط الاستخدام' : 'Terms of use'}</Link>
         </p>
       </footer>
     </main>

@@ -7,6 +7,7 @@ import { internalAuthEmail, normalizeUsername, validateUsername, type StudentAcc
 import { decideStudentInvite, invitationExpiresAt, invitationLink, suggestStudentUsername } from '@/lib/academy/student-invite'
 import { authorizeChild } from '@/lib/academy/child-access'
 import { requestSiteOrigin } from '@/lib/academy/site-url'
+import { isForeignBrowserRequest, readJsonObject } from '@/lib/academy/api-request'
 
 const limiter = createRateLimiter(12, 10 * 60 * 1000)
 
@@ -32,8 +33,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  let body: { childId?: unknown; username?: unknown } = {}
-  try { body = await request.json() } catch { /* handled as invalid input */ }
+  if (isForeignBrowserRequest(request)) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
+  const body = await readJsonObject(request)
   const childId = typeof body.childId === 'string' ? body.childId.trim() : ''
   if (!childId) return NextResponse.json({ error: 'forbidden' }, { status: 400 })
 

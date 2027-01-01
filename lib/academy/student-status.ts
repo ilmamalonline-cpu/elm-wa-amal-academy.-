@@ -43,6 +43,19 @@ export function decideStatusChange(input: {
   return { allowed: true, nextStatus: 'active', banDuration: LIFT_BAN_DURATION }
 }
 
+// When the decision is refused only because the status already matches the
+// request, the Auth ban can still be out of step. Authorization refusals are
+// never resynced.
+export function banResyncDuration(
+  reason: 'guardian_required' | 'no_login' | 'already_suspended' | 'not_suspended' | 'revoked',
+  currentStatus: StudentAccountStatus,
+  action: StatusAction,
+): string | null {
+  if (reason === 'already_suspended' && action === 'suspend') return SUSPEND_BAN_DURATION
+  if (reason === 'not_suspended' && action === 'reactivate' && currentStatus === 'active') return LIFT_BAN_DURATION
+  return null
+}
+
 export function statusErrorMessage(
   reason: 'guardian_required' | 'no_login' | 'already_suspended' | 'not_suspended' | 'revoked' | 'forbidden' | 'failed' | 'not_configured',
   locale: Locale,

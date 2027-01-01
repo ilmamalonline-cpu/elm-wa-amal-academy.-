@@ -101,7 +101,7 @@ export function StudentActivateForm({ locale }: { locale: Locale }) {
         autoComplete="new-password"
         required
         minLength={MIN_STUDENT_PASSWORD_LENGTH}
-        maxLength={128}
+        maxLength={72}
         value={password}
         onChange={(event) => setPassword(event.target.value)}
       />
@@ -117,7 +117,7 @@ export function StudentActivateForm({ locale }: { locale: Locale }) {
         autoComplete="new-password"
         required
         minLength={MIN_STUDENT_PASSWORD_LENGTH}
-        maxLength={128}
+        maxLength={72}
         value={confirmation}
         onChange={(event) => setConfirmation(event.target.value)}
       />

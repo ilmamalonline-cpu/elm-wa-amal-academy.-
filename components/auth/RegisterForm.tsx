@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { normalizeEmail, type Locale } from '@/lib/academy/domain'
 import { Alert } from '@/components/ui/Alert'
+import { isPasswordTooLong } from '@/lib/academy/student-auth'
 
 type SignupResponse = {
   ok?: boolean
@@ -52,6 +53,10 @@ export function RegisterForm({ locale }: { locale: Locale }) {
       // Silently drop: a person cannot submit this fast, and telling a bot why
       // would only help it.
       setError(ar ? 'تعذّر إنشاء الحساب. راجع البيانات وحاول مرة أخرى.' : 'Account creation failed. Check the details and try again.')
+      return
+    }
+    if (isPasswordTooLong(password)) {
+      setError(ar ? 'كلمة المرور طويلة جدًا (الحد ٧٢ حرفًا إنجليزيًا أو نحو ٣٦ حرفًا عربيًا).' : 'That password is too long (at most 72 Latin characters, about 36 Arabic letters).')
       return
     }
     setBusy(true)
